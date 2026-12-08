@@ -460,6 +460,32 @@ public class SolarMpptGameTests {
         });
     }
 
+    /** Diagnostic: last kernel solve of the MPPT output island plus live telemetry. */
+    private static void logSolve(TestContext context, String tag) {
+        ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
+        var load = GameTestCircuitBuilder.getLoad(context);
+        if (mppt == null || load == null) {
+            System.out.println("GT SOLVE " + tag + ": mppt/load missing");
+            return;
+        }
+        var island = com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld())
+            .getIslandAt(mppt.getTerminalPositions()[2].toImmutable());
+        var r = island == null ? null : island.lastSolveResult();
+        System.out.println("GT SOLVE " + tag
+            + ": island=" + (island == null ? "null" : island.blocks().size() + "blk/" + island.nodeCount() + "n")
+            + " conv=" + (r == null ? "null" : r.converged())
+            + " sing=" + (r == null ? "null" : r.singular())
+            + " res=" + (r == null ? "null" : String.format("%.3g", r.residual()))
+            + " it=" + (r == null ? "null" : r.newtonIterations())
+            + " fb=" + (r == null ? "null" : r.fallbackActive())
+            + " Vin=" + String.format("%.2f", mppt.getInputVoltage())
+            + " Vout=" + String.format("%.2f", mppt.getOutputVoltage())
+            + " Pout=" + String.format("%.1f", mppt.getOutputPowerWatts())
+            + " trip=" + mppt.isTripped()
+            + " loadV=" + String.format("%.2f", load.getLastMeasuredVoltage())
+            + " loadP=" + String.format("%.1f", load.getLastDeliveredPower()));
+    }
+
     @GameTest(structure = "fabric-gametest-api-v1:empty", skyAccess = true, maxTicks = 80)
     public void testBatteryRemovedFeedsLoadDirectly(TestContext context) {
         GameTestCircuitBuilder.buildCircuit(context);
@@ -475,6 +501,11 @@ public class SolarMpptGameTests {
             context.getWorld().breakBlock(
                 context.getAbsolutePos(GameTestCircuitBuilder.BATTERY_POS), false);
         });
+
+        for (int t = 12; t <= 30; t++) {
+            final int tick = t;
+            context.runAtTick(tick, () -> logSolve(context, "T-BATRM t" + tick));
+        }
 
         context.runAtTick(30, () -> {
             ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
