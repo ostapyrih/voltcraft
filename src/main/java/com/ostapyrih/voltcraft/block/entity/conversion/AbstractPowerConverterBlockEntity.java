@@ -87,7 +87,8 @@ public abstract class AbstractPowerConverterBlockEntity extends BlockEntity impl
     private final double[] telemetryCell = new double[ConverterElement.TELE_LEN];
     private final ElectricalElement element = new ConverterElement(
         this::isTripped, this::getStagedInputDemandWatts, this::getStagedOutputEmf,
-        this::getStagingNominalInputVoltage, getOutputSourceResistance(), telemetryCell);
+        this::getStagingNominalInputVoltage, this::getInputConstantPowerFloorVolts,
+        getOutputSourceResistance(), telemetryCell);
     /** Staged input demand in watts, consumed read-only by the stamp. */
     protected double stagedInputDemandWatts = 0.0;
     /** Staged output EMF in volts, consumed read-only by the stamp. */
@@ -272,6 +273,16 @@ public abstract class AbstractPowerConverterBlockEntity extends BlockEntity impl
      */
     protected double getStagedOutputEmf() {
         return stagedOutputEmf;
+    }
+
+    /**
+     * DC input voltage below which the kernel stops treating the input as a
+     * constant-power draw: the UVLO trip threshold ({@code 0.9 * minVin}). Below
+     * it the converter would be locked out, so it must not pull a weak source
+     * down onto the collapsed branch of P = V*I.
+     */
+    protected double getInputConstantPowerFloorVolts() {
+        return ConverterElement.UVLO_TRIP_MARGIN * getMinInputVoltage();
     }
 
     /**

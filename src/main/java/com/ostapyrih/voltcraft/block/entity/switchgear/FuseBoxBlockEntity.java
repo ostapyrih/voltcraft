@@ -31,6 +31,7 @@ public class FuseBoxBlockEntity extends BlockEntity implements KernelAttachedBlo
     private final double[] stateArray = FuseElement.newStateArray();
     private final double[] telemetryCell = new double[1];
     private boolean blown;
+    private boolean legacyNodeChecked;
 
     private final ElectricalElement element = new FuseElement(this::isBlown, telemetryCell);
 
@@ -104,9 +105,16 @@ public class FuseBoxBlockEntity extends BlockEntity implements KernelAttachedBlo
         if (!ElectricalTickDedupe.claim(this, world)) {
             return;
         }
+        if (!legacyNodeChecked) {
+            legacyNodeChecked = true;
+            SwitchgearMigration.dropLegacyNode(world, pos);
+        }
         if (FuseElement.blowCheck(stateArray[FuseElement.STATE_INTEGRITY], blown) && !blown) {
             blown = true;
             markDirty();
+            if (getCachedState().getBlock() instanceof FuseBoxBlock block) {
+                block.showBlow(world, pos, getCachedState());
+            }
         }
     }
 

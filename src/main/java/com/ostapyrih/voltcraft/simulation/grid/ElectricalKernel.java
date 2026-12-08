@@ -210,13 +210,39 @@ public final class ElectricalKernel {
         }
         validateTerminals(n);
         validateConductors(n);
+        Complex[] start = warmStart(n);
+        KernelSolveResult result = newtonSolve(start.clone());
+        if (!result.converged() && !result.singular()) {
+            // A constant-power load on a weak source has two operating points; from
+            // a start below the source's fold (for example after a rebuild seeds a
+            // node near 0 V) Newton heads for the collapsed one and can cycle around
+            // the load's vMin kink. Retry once with constant-power loads stamped as
+            // plain current draws: that fixed-point iteration only settles on the
+            // stable, high-voltage operating point.
+            Stamps.setConstantPowerSubstitution(true);
+            try {
+                KernelSolveResult retry = newtonSolve(start);
+                if (retry.converged()) {
+                    result = retry;
+                }
+            } finally {
+                Stamps.setConstantPowerSubstitution(false);
+            }
+        }
+        lastSolution = result.voltage().clone();
+        return result;
+    }
+
+    /** Damped Newton iteration from {@code start}; does not touch {@code lastSolution}. */
+    private KernelSolveResult newtonSolve(Complex[] start) {
+        int n = nodeCount;
         int newtonIterations = 0;
         int totalLinearSteps = 0;
         boolean singular = false;
         boolean converged = false;
         boolean fallbackActive = false;
         double residual = Double.POSITIVE_INFINITY;
-        Complex[] v = warmStart(n);
+        Complex[] v = start;
         while (newtonIterations < GridConstants.NEWTON_MAX_ITER) {
             Complex[][] y = ComplexNodalSolver.zeroMatrix(n);
             Complex[] inj = ComplexNodalSolver.zeroVector(n);
@@ -268,7 +294,6 @@ public final class ElectricalKernel {
         if (singular) {
             converged = false;
         }
-        lastSolution = v.clone();
         return new KernelSolveResult(v, converged, singular, residual, newtonIterations, totalLinearSteps,
                 fallbackActive);
     }

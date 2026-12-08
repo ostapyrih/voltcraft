@@ -259,7 +259,10 @@ public class ChargeControllerBlockEntity extends AbstractPowerConverterBlockEnti
     public double getUpstreamAvailableSolarWatts() {
         if (world instanceof ServerWorld sw) {
             GridManager gm = GridManager.get(sw);
-            IslandContext island = gm.getIslandAt(pos);
+            // Island node keys are cable/terminal positions, never the block's own
+            // position: look the island up at the input (+) terminal node, so every
+            // panel wired in parallel on the input rail counts, not just a tight one.
+            IslandContext island = gm.getIslandAt(getTerminalPositions()[0].toImmutable());
             if (island != null) {
                 double total = 0.0;
                 for (KernelAttachedBlock kab : island.blocks()) {

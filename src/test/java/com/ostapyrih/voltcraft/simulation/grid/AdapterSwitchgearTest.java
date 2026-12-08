@@ -24,15 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.ostapyrih.voltcraft.simulation.electrical.BreakerElement;
-import com.ostapyrih.voltcraft.simulation.electrical.BusbarElement;
-import com.ostapyrih.voltcraft.simulation.electrical.ContactorElement;
 import com.ostapyrih.voltcraft.simulation.electrical.FuseElement;
-import com.ostapyrih.voltcraft.simulation.electrical.SpliceElement;
-import com.ostapyrih.voltcraft.simulation.electrical.SwitchElement;
 
 /**
- * Static-block adapter tests: switchgear kernel adapters (knife switch,
- * contactor relay, busbar, junction splice, circuit breaker, fuse).
+ * Static-block adapter tests: switchgear kernel adapters (circuit breaker, fuse).
+ * Knife switch, contactor relay, busbar and junction box are passive grid nodes
+ * with no kernel element.
  *
  * <p>Pure Java + kernel + adapter logic, no server, no registries. A hard
  * environment constraint shapes this suite: {@code BlockEntity.&lt;clinit&gt;}
@@ -45,9 +42,7 @@ import com.ostapyrih.voltcraft.simulation.electrical.SwitchElement;
  * <p>Consequently every branch of switchgear adapter logic (stamps, derivatives, discrete
  * transitions, state validation/copy, NBT bodies, terminal offsets, defaults) lives
  * in the static nested adapter classes
- * ({@code SwitchElement}, {@code ContactorElement},
- * {@code BusbarElement}, {@code SpliceElement}, {@code BreakerElement},
- * {@code FuseElement}), which initialize independently of their enclosing BE class
+ * ({@code BreakerElement}, {@code FuseElement}), which initialize independently of their enclosing BE class
  * and are driven directly here with supplier-injected discrete cells. The outer BE
  * classes are thin glue (BE-owned fields, one-line delegates, vanilla NBT
  * overrides) mirroring the covered statics; that glue is the documented coverage
@@ -206,73 +201,6 @@ class AdapterSwitchgearTest {
     }
 
     @Test
-    void closedKnifeStampsSeriesAdmittance() {
-        boolean[] closed = {true};
-        SwitchElement sw =
-            new SwitchElement(() -> closed[0]);
-        Complex[][] y = ComplexNodalSolver.zeroMatrix(2);
-        sw.stamp(y, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        double g = 1.0 / SwitchElement.R_CLOSED_OHM;
-        assertEquals(g, y[0][0].re, 1e-9);
-        assertEquals(g, y[1][1].re, 1e-9);
-        assertEquals(-g, y[0][1].re, 1e-9);
-        assertEquals(-g, y[1][0].re, 1e-9);
-    }
-
-    @Test
-    void openKnifeStampsNothing() {
-        boolean[] closed = {false};
-        SwitchElement sw =
-            new SwitchElement(() -> closed[0]);
-        Complex[][] y = ComplexNodalSolver.zeroMatrix(2);
-        sw.stamp(y, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        for (int a = 0; a < 2; a++) {
-            for (int b = 0; b < 2; b++) {
-                assertEquals(0.0, y[a][b].magnitude(), 0.0);
-            }
-        }
-    }
-
-    @Test
-    void contactorDefaultOpenClosedStamps() {
-        assertFalse(ContactorElement.DEFAULT_CLOSED);
-        boolean[] closed = {ContactorElement.DEFAULT_CLOSED};
-        ContactorElement relay =
-            new ContactorElement(() -> closed[0]);
-        Complex[][] y = ComplexNodalSolver.zeroMatrix(2);
-        relay.stamp(y, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        assertEquals(0.0, y[0][0].magnitude(), 0.0);
-
-        closed[0] = true;
-        Complex[][] y2 = ComplexNodalSolver.zeroMatrix(2);
-        relay.stamp(y2, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        double g = 1.0 / ContactorElement.R_CLOSED_OHM;
-        assertEquals(g, y2[0][0].re, 1e-9);
-        assertEquals(-g, y2[0][1].re, 1e-9);
-    }
-
-    @Test
-    void busbarAndJunctionAlwaysStampLowResistance() {
-        BusbarElement bb = new BusbarElement();
-        SpliceElement jb = new SpliceElement();
-        Complex[][] yb = ComplexNodalSolver.zeroMatrix(2);
-        bb.stamp(yb, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        assertEquals(1.0 / BusbarElement.R_BUSBAR_OHM, yb[0][0].re, 1e-9);
-        assertEquals(-1.0 / BusbarElement.R_BUSBAR_OHM, yb[0][1].re, 1e-9);
-
-        Complex[][] yj = ComplexNodalSolver.zeroMatrix(2);
-        jb.stamp(yj, ComplexNodalSolver.zeroVector(2), new int[]{0, 1},
-            ComplexNodalSolver.zeroVector(2), new double[0], 0.0);
-        assertEquals(1.0 / SpliceElement.R_SPLICE_OHM, yj[0][0].re, 1e-9);
-        assertEquals(-1.0 / SpliceElement.R_SPLICE_OHM, yj[0][1].re, 1e-9);
-    }
-
-    @Test
     void breakerUntrippedStampsTrippedIsOpen() {
         assertFalse(BreakerElement.DEFAULT_TRIPPED);
         boolean[] tripped = {false};
@@ -325,17 +253,10 @@ class AdapterSwitchgearTest {
     @Test
     void zeroStateDerivativesAreNoOp() {
         boolean[] flag = {true};
-        List<ElectricalElement> statics = List.of(
-            new SwitchElement(() -> flag[0]),
-            new ContactorElement(() -> flag[0]),
-            new BusbarElement(),
-            new SpliceElement(),
-            new BreakerElement(() -> !flag[0]));
-        for (ElectricalElement el : statics) {
-            assertEquals(0, el.stateCount());
-            // Must not throw on empty slices.
-            el.derivatives(new double[0], new double[0], new Complex[0], new Complex[0]);
-        }
+        ElectricalElement breaker = new BreakerElement(() -> !flag[0]);
+        assertEquals(0, breaker.stateCount());
+        // Must not throw on empty slices.
+        breaker.derivatives(new double[0], new double[0], new Complex[0], new Complex[0]);
     }
 
     @Test
@@ -407,37 +328,6 @@ class AdapterSwitchgearTest {
     // ---- closed = conducting / open = isolated (kernel level) ----
 
     @Test
-    void knifeOpenCloseChangesCurrentFlow() {
-        boolean[] closed = {true};
-        SwitchElement sw =
-            new SwitchElement(() -> closed[0]);
-        ElectricalKernel k = seriesKernel(sw, LOAD_R);
-
-        double closedI = loadCurrent(k, 2);
-        assertEquals(SOURCE_V / (SOURCE_R + SwitchElement.R_CLOSED_OHM + LOAD_R), closedI, 1e-4);
-
-        closed[0] = false;
-        double openI = loadCurrent(k, 2);
-        assertTrue(openI < 1e-6, "open switch isolates load, got " + openI);
-
-        closed[0] = true;
-        assertEquals(closedI, loadCurrent(k, 2), 1e-9);
-    }
-
-    @Test
-    void contactorClosedConductsOpenIsolates() {
-        boolean[] closed = {false};
-        ContactorElement relay =
-            new ContactorElement(() -> closed[0]);
-        ElectricalKernel k = seriesKernel(relay, LOAD_R);
-        assertTrue(loadCurrent(k, 2) < 1e-6, "default-open contactor isolates");
-
-        closed[0] = true;
-        assertEquals(SOURCE_V / (SOURCE_R + ContactorElement.R_CLOSED_OHM + LOAD_R),
-            loadCurrent(k, 2), 1e-4);
-    }
-
-    @Test
     void breakerUntrippedConductsTrippedIsolates() {
         boolean[] tripped = {false};
         BreakerElement cb =
@@ -448,14 +338,6 @@ class AdapterSwitchgearTest {
 
         tripped[0] = true;
         assertTrue(loadCurrent(k, 2) < 1e-6, "tripped breaker isolates");
-    }
-
-    @Test
-    void busbarAndJunctionAlwaysConduct() {
-        assertEquals(SOURCE_V / (SOURCE_R + BusbarElement.R_BUSBAR_OHM + LOAD_R),
-            loadCurrent(seriesKernel(new BusbarElement(), LOAD_R), 2), 1e-4);
-        assertEquals(SOURCE_V / (SOURCE_R + SpliceElement.R_SPLICE_OHM + LOAD_R),
-            loadCurrent(seriesKernel(new SpliceElement(), LOAD_R), 2), 1e-4);
     }
 
     @Test
@@ -479,25 +361,12 @@ class AdapterSwitchgearTest {
     @Test
     void zeroStateCheckAndSnapshot() {
         // checkState accepts exactly empty/non-null; snapshot returns a fresh array per call.
-        SwitchElement.checkState(new double[0]);
-        ContactorElement.checkState(new double[0]);
-        BusbarElement.checkState(new double[0]);
-        SpliceElement.checkState(new double[0]);
         BreakerElement.checkState(new double[0]);
-
-        assertThrows(IllegalArgumentException.class,
-            () -> SwitchElement.checkState(new double[]{1.0}));
-        assertThrows(IllegalArgumentException.class,
-            () -> ContactorElement.checkState(new double[]{1.0, 2.0}));
-        assertThrows(IllegalArgumentException.class,
-            () -> BusbarElement.checkState(null));
-        assertThrows(IllegalArgumentException.class,
-            () -> SpliceElement.checkState(new double[]{1.0}));
         assertThrows(IllegalArgumentException.class,
             () -> BreakerElement.checkState(new double[]{1.0}));
-
-        assertNotSame(SwitchElement.snapshotState(),
-            SwitchElement.snapshotState());
+        assertThrows(IllegalArgumentException.class,
+            () -> BreakerElement.checkState(null));
+        assertNotSame(BreakerElement.snapshotState(), BreakerElement.snapshotState());
     }
 
     @Test
@@ -539,28 +408,6 @@ class AdapterSwitchgearTest {
     // ---- NBT round-trips (production writeNbt/readNbt bodies) ----
 
     @Test
-    void knifeNbtRoundTrip() {
-        assertTrue(SwitchElement.DEFAULT_CLOSED);
-        Map<String, Object> store = new HashMap<>();
-        SwitchElement.writeNbt(writeFake(store), false);
-        assertTrue(store.containsKey(SwitchElement.KEY_STATE_ARRAY));
-        assertEquals(false, SwitchElement.readNbtClosed(readFake(store)));
-
-        // Absent flag falls back to the documented default.
-        assertEquals(SwitchElement.DEFAULT_CLOSED,
-            SwitchElement.readNbtClosed(readFake(new HashMap<>())));
-    }
-
-    @Test
-    void contactorNbtRoundTrip() {
-        Map<String, Object> store = new HashMap<>();
-        ContactorElement.writeNbt(writeFake(store), true);
-        assertTrue(ContactorElement.readNbtClosed(readFake(store)));
-        assertEquals(ContactorElement.DEFAULT_CLOSED,
-            ContactorElement.readNbtClosed(readFake(new HashMap<>())));
-    }
-
-    @Test
     void breakerNbtRoundTrip() {
         Map<String, Object> store = new HashMap<>();
         BreakerElement.writeNbt(writeFake(store), true);
@@ -582,19 +429,6 @@ class AdapterSwitchgearTest {
         FuseElement.writeNbt(writeFake(blownStore), 90.0, 0.0, true);
         assertTrue(FuseElement.readNbtBlown(readFake(blownStore)));
         assertEquals(0.0, FuseElement.readNbtState(readFake(blownStore))[1], 0.0);
-    }
-
-    @Test
-    void staticDevicesNbtRoundTripWithoutThrowing() {
-        Map<String, Object> busStore = new HashMap<>();
-        BusbarElement.writeNbt(writeFake(busStore));
-        assertTrue(busStore.containsKey(BusbarElement.KEY_STATE_ARRAY));
-        BusbarElement.readNbt(readFake(busStore));
-
-        Map<String, Object> spliceStore = new HashMap<>();
-        SpliceElement.writeNbt(writeFake(spliceStore));
-        assertTrue(spliceStore.containsKey(SpliceElement.KEY_STATE_ARRAY));
-        SpliceElement.readNbt(readFake(spliceStore));
     }
 
     @Test
@@ -630,7 +464,8 @@ class AdapterSwitchgearTest {
         double[] tele = new double[1];
         FuseElement fuse =
             new FuseElement(() -> blown[0], tele);
-        ElectricalKernel k = seriesKernel(fuse, 0.01);
+        // 12 V across ~0.2 ohm: ~60 A, a 2x overload that takes ~11 s to burn through.
+        ElectricalKernel k = seriesKernel(fuse, 0.185);
         // Seed kernel state from the BE copy (the topology owner must do this after every
         // setElements: the kernel zero-initializes, which would read as already-blown).
         k.setElementState(1, FuseElement.newStateArray());
@@ -646,12 +481,12 @@ class AdapterSwitchgearTest {
                 beState[FuseElement.STATE_INTEGRITY], blown[0]);
             ticksToBlow = t + 1;
         }
-        assertTrue(blown[0], "16x overload must eventually blow the fuse");
+        assertTrue(blown[0], "2x overload must eventually blow the fuse");
         assertTrue(ticksToBlow > 10, "must not blow instantly (seeding contract), took " + ticksToBlow);
-        assertTrue(ticksToBlow < 500, "expected ~99 ticks at 480 A, took " + ticksToBlow);
+        assertTrue(ticksToBlow < 500, "expected ~222 ticks at 60 A, took " + ticksToBlow);
         assertTrue(beState[FuseElement.STATE_TEMP] > GridConstants.AMBIENT_C,
             "fuse heated while overloaded");
-        assertTrue(tele[0] > 400.0, "telemetry observed the overload, got " + tele[0]);
+        assertTrue(tele[0] > 50.0, "telemetry observed the overload, got " + tele[0]);
 
         // After the blow the stamp is an open circuit: load current collapses.
         assertTrue(loadCurrent(k, 2) < 1e-6, "post-blow current must vanish");
@@ -668,10 +503,6 @@ class AdapterSwitchgearTest {
     void terminalOffsetsAreAdjacentWorldPositions() {
         BlockPos p = new BlockPos(60, 64, 0);
         int[][][] twoTerminal = {
-            SwitchElement.TERMINAL_OFFSETS,
-            ContactorElement.TERMINAL_OFFSETS,
-            BusbarElement.TERMINAL_OFFSETS,
-            SpliceElement.TERMINAL_OFFSETS,
             BreakerElement.TERMINAL_OFFSETS,
             FuseElement.TERMINAL_OFFSETS,
         };
@@ -690,4 +521,56 @@ class AdapterSwitchgearTest {
         assertEquals(p.north(), p.add(0, 0, -1));
         assertEquals(p.south(), p.add(0, 0, 1));
     }
+
+    // ---- breaker trip curve ----
+
+    @Test
+    void breakerMagneticTripIsInstant() {
+        double threshold = BreakerElement.MAGNETIC_TRIP_MULTIPLE * BreakerElement.RATED_CURRENT_A;
+        assertTrue(BreakerElement.shouldTrip(0.0, threshold));
+        assertFalse(BreakerElement.shouldTrip(0.0, threshold - 1.0));
+    }
+
+    @Test
+    void breakerThermalLoadNeverGrowsAtOrBelowRated() {
+        double load = 0.0;
+        for (int i = 0; i < 10_000; i++) {
+            load = BreakerElement.nextThermalLoad(load, BreakerElement.RATED_CURRENT_A, GridConstants.DT);
+        }
+        assertEquals(0.0, load, 1e-9);
+        assertFalse(BreakerElement.shouldTrip(load, BreakerElement.RATED_CURRENT_A));
+    }
+
+    @Test
+    void breakerThermalTripsAfterAboutThreeSecondsAtTwiceRated() {
+        double current = 2.0 * BreakerElement.RATED_CURRENT_A;
+        double load = 0.0;
+        int ticks = 0;
+        while (!BreakerElement.shouldTrip(load, current) && ticks < 10_000) {
+            load = BreakerElement.nextThermalLoad(load, current, GridConstants.DT);
+            ticks++;
+        }
+        double seconds = ticks * GridConstants.DT;
+        assertTrue(seconds > 3.0 && seconds < 3.6, "trip time at 2x rated: " + seconds + " s");
+    }
+
+    @Test
+    void breakerThermalLoadCoolsBackToZero() {
+        double load = 5.0;
+        for (int i = 0; i < 200; i++) {
+            load = BreakerElement.nextThermalLoad(load, 0.0, GridConstants.DT);
+        }
+        assertEquals(0.0, load, 0.0);
+    }
+
+    @Test
+    void breakerDerivativesCacheSeriesCurrent() {
+        double[] tele = new double[1];
+        BreakerElement cb = new BreakerElement(() -> false, tele);
+        cb.derivatives(new double[0], new double[0],
+            new Complex[]{new Complex(0.0, 0.0), new Complex(0.0, 0.0)},
+            new Complex[]{new Complex(-40.0, 0.0), new Complex(40.0, 0.0)});
+        assertEquals(40.0, tele[0], 1e-12);
+    }
+
 }

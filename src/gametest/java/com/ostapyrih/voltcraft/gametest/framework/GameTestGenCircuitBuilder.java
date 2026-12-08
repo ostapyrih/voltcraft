@@ -28,7 +28,9 @@ import net.minecraft.util.math.Direction;
  *   LOAD  (5,1,6) NORTH behind the EU output bus (dark by design: the EU
  *         output pair is reserved open, energy leaves via the TR API)
  *   LOAD2 (0,1,1) NORTH, direct across the west rails: (-) (0,1,0), (+) (0,1,2)
- *   LOAD3 (1,1,1) NORTH, second direct branch mid-rail: (-) (1,1,0), (+) (1,1,2)
+ *   LOAD3 (1,2,1) NORTH, second direct branch one level above the rails:
+ *         (-) (1,2,0) and (+) (1,2,2): riser cables on top of rail cables (1,1,0)
+ *         and (1,1,2)
  * </pre>
  *
  * <p>West rails carry the direct branches: (+) row z=2 from the GEN+ tap (2,1,2)
@@ -44,7 +46,10 @@ public class GameTestGenCircuitBuilder {
     public static final BlockPos EU_POS = new BlockPos(2, 1, 3);
     public static final BlockPos LOAD_POS = new BlockPos(5, 1, 6);
     public static final BlockPos LOAD2_POS = new BlockPos(0, 1, 1);
-    public static final BlockPos LOAD3_POS = new BlockPos(1, 1, 1);
+    // LOAD3 sits one level up so its terminals hang off the rail from above:
+    // with LOAD3 at (1,1,1) its (+) terminal would occupy DIRECT_PLUS_MID, and a
+    // cut there would leave a terminal node that keeps bridging the rail.
+    public static final BlockPos LOAD3_POS = new BlockPos(1, 2, 1);
 
     // Key cable positions for fault injection:
     public static final BlockPos EU_IN_MINUS_TAP = new BlockPos(3, 1, 3);
@@ -81,8 +86,9 @@ public class GameTestGenCircuitBuilder {
         context.setBlockState(LOAD2_POS, VoltcraftBlocks.CREATIVE_LOAD.getDefaultState()
             .with(CreativeLoadBlock.FACING, Direction.NORTH));
 
-        // 5. Second direct load mid-rail at (1,1,1) facing NORTH:
-        // terminals (-) (1,1,0) and (+) (1,1,2) sit on the rail cables.
+        // 5. Second direct load above the rail mid at (1,2,1) facing NORTH:
+        // terminals (-) (1,2,0) and (+) (1,2,2) sit on riser cables above the
+        // rail cables (1,1,0) and (1,1,2), which stay pure cable nodes.
         context.setBlockState(LOAD3_POS, VoltcraftBlocks.CREATIVE_LOAD.getDefaultState()
             .with(CreativeLoadBlock.FACING, Direction.NORTH));
 
@@ -106,6 +112,10 @@ public class GameTestGenCircuitBuilder {
         setCable(context, new BlockPos(0, 1, 2), ConductorType.INSULATED_COPPER);
         setCable(context, new BlockPos(1, 1, 0), ConductorType.INSULATED_COPPER);
         setCable(context, new BlockPos(0, 1, 0), ConductorType.INSULATED_COPPER);
+        // LOAD3 risers: its terminals sit on cables one level up, joined to the
+        // rail cables below them (cable-to-cable links are 6-adjacent in y too).
+        setCable(context, new BlockPos(1, 2, 0), ConductorType.INSULATED_COPPER);
+        setCable(context, new BlockPos(1, 2, 2), ConductorType.INSULATED_COPPER);
 
         // EU Out(-) -> load row (-): (1,1,3) -> (1,1,4) -> (1,1,5) -> (2..5,1,5).
         setCable(context, new BlockPos(1, 1, 3), ConductorType.HEAVY_COPPER);
