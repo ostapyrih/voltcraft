@@ -29,7 +29,8 @@ import net.minecraft.util.math.Direction;
  *         output pair is reserved open, energy leaves via the TR API)
  *   LOAD2 (0,1,1) NORTH, direct across the west rails: (-) (0,1,0), (+) (0,1,2)
  *   LOAD3 (1,2,1) NORTH, second direct branch one level above the rails:
- *         (-) (1,2,0) over rail (1,1,0), (+) (1,2,2) over rail (1,1,2)
+ *         (-) (1,2,0) and (+) (1,2,2): riser cables on top of rail cables (1,1,0)
+ *         and (1,1,2)
  * </pre>
  *
  * <p>West rails carry the direct branches: (+) row z=2 from the GEN+ tap (2,1,2)
@@ -86,8 +87,8 @@ public class GameTestGenCircuitBuilder {
             .with(CreativeLoadBlock.FACING, Direction.NORTH));
 
         // 5. Second direct load above the rail mid at (1,2,1) facing NORTH:
-        // terminals (-) (1,2,0) and (+) (1,2,2) sit on top of the rail cables
-        // (1,1,0) and (1,1,2), which stay pure cable nodes.
+        // terminals (-) (1,2,0) and (+) (1,2,2) sit on riser cables above the
+        // rail cables (1,1,0) and (1,1,2), which stay pure cable nodes.
         context.setBlockState(LOAD3_POS, VoltcraftBlocks.CREATIVE_LOAD.getDefaultState()
             .with(CreativeLoadBlock.FACING, Direction.NORTH));
 
@@ -111,6 +112,10 @@ public class GameTestGenCircuitBuilder {
         setCable(context, new BlockPos(0, 1, 2), ConductorType.INSULATED_COPPER);
         setCable(context, new BlockPos(1, 1, 0), ConductorType.INSULATED_COPPER);
         setCable(context, new BlockPos(0, 1, 0), ConductorType.INSULATED_COPPER);
+        // LOAD3 risers: its terminals sit on cables one level up, joined to the
+        // rail cables below them (cable-to-cable links are 6-adjacent in y too).
+        setCable(context, new BlockPos(1, 2, 0), ConductorType.INSULATED_COPPER);
+        setCable(context, new BlockPos(1, 2, 2), ConductorType.INSULATED_COPPER);
 
         // EU Out(-) -> load row (-): (1,1,3) -> (1,1,4) -> (1,1,5) -> (2..5,1,5).
         setCable(context, new BlockPos(1, 1, 3), ConductorType.HEAVY_COPPER);
