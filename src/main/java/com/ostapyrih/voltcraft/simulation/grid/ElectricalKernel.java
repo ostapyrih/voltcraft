@@ -229,11 +229,7 @@ public final class ElectricalKernel {
                 Stamps.setConstantPowerSubstitution(false);
             }
         }
-        // Only a converged operating point becomes the next warm start; a failed
-        // iterate is kept only when there is nothing better to fall back to.
-        if (result.converged() || lastSolution == null || lastSolution.length != n) {
-            lastSolution = result.voltage().clone();
-        }
+        lastSolution = result.voltage().clone();
         return result;
     }
 
