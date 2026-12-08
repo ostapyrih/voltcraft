@@ -5,7 +5,7 @@
 * **Root causes of the six red GameTests:**
   1. `ChargeControllerBlockEntity.getUpstreamAvailableSolarWatts` looked the island up by block position (never a node key), so only a touching panel counted. Now keyed on the input (+) terminal node. Parallel tests recalibrated to the irradiance model (~290 W per MONO-400W at noon).
   2. Generator rig: LOAD3's (+) terminal sat on `DIRECT_PLUS_MID`, so the "pure-cable" cut never isolated LOAD2. LOAD3 moved one level up on riser cables.
-  3. `testBatteryRemovedFeedsLoadDirectly`: logged Newton iterations showed a limit cycle around the converter input's constant-power vMin (1 V) with the solar node collapsed to ~1 V; the failed iterate was saved as the next warm start, so it never recovered. Converter input floor is now its UVLO voltage (`0.9 × minVin`), only converged solutions become warm starts, and a failed solve retries once from the loads-open bias point.
+  3. `testBatteryRemovedFeedsLoadDirectly`: logged Newton iterations showed a limit cycle around the converter input's constant-power vMin (1 V) with the solar node collapsed to ~1 V; the failed iterate was saved as the next warm start, so it never recovered. Converter input floor is now its UVLO voltage (`0.9 × minVin`), only converged solutions become warm starts, and a failed solve retries once with constant-power loads stamped as current draws (fixed-point iteration, which only settles on the stable root).
 
 ## [2026-12-08] plan | Roadmap consolidated; switchgear protection decision
 

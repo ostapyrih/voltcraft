@@ -47,6 +47,20 @@ public final class Stamps {
     private static void markFallback() { FALLBACK_FLAG.set(Boolean.TRUE); }
 
     /**
+     * Constant-power substitution mode (thread-local, off by default). When on,
+     * {@link #constantPower} stamps its regular branch as a plain current draw
+     * {@code P/v0} with zero differential conductance instead of the Newton
+     * linearization. The resulting fixed-point iteration only converges to the
+     * stable operating point of a constant-power load on a source (the
+     * high-voltage root), so the kernel uses it to recover a solve that Newton
+     * could not finish. The kernel turns it on and off around that retry.
+     */
+    private static final ThreadLocal<Boolean> CP_SUBSTITUTION = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+    /** Turns constant-power substitution mode on or off for this thread. */
+    public static void setConstantPowerSubstitution(boolean on) { CP_SUBSTITUTION.set(on); }
+
+    /**
      * Stamps a series admittance between nodes {@code a} and {@code b}.
      */
     public static void admittance(Complex[][] y, int a, int b, Complex g) {
@@ -171,8 +185,13 @@ public final class Stamps {
         double g;
         double iEq;
         if (v0 >= vMin && v0 > 1e-6) {
-            g = -p / (v0 * v0);
-            iEq = 2.0 * p / v0;
+            if (Boolean.TRUE.equals(CP_SUBSTITUTION.get())) {
+                g = 0.0;
+                iEq = p / v0;
+            } else {
+                g = -p / (v0 * v0);
+                iEq = 2.0 * p / v0;
+            }
         } else {
             markFallback();
             g = p / (vMin * vMin);

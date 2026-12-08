@@ -210,16 +210,23 @@ public final class ElectricalKernel {
         }
         validateTerminals(n);
         validateConductors(n);
-        KernelSolveResult result = newtonSolve(warmStart(n));
+        Complex[] start = warmStart(n);
+        KernelSolveResult result = newtonSolve(start.clone());
         if (!result.converged() && !result.singular()) {
-            // A warm start left on the collapsed side of a constant-power load (for
-            // example after a rebuild seeds a node near 0 V) can trap Newton in a
-            // limit cycle around the load's vMin kink, and every later tick would
-            // restart from the same point. Retry once from the loads-open bias point,
-            // where every source sits at its EMF.
-            KernelSolveResult retry = newtonSolve(initialBiasPoint(n));
-            if (retry.converged()) {
-                result = retry;
+            // A constant-power load on a weak source has two operating points; from
+            // a start below the source's fold (for example after a rebuild seeds a
+            // node near 0 V) Newton heads for the collapsed one and can cycle around
+            // the load's vMin kink. Retry once with constant-power loads stamped as
+            // plain current draws: that fixed-point iteration only settles on the
+            // stable, high-voltage operating point.
+            Stamps.setConstantPowerSubstitution(true);
+            try {
+                KernelSolveResult retry = newtonSolve(start);
+                if (retry.converged()) {
+                    result = retry;
+                }
+            } finally {
+                Stamps.setConstantPowerSubstitution(false);
             }
         }
         // Only a converged operating point becomes the next warm start; a failed

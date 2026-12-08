@@ -25,7 +25,7 @@ This page is the single source of truth for project status. Other pages (`core-i
 * ✅ **CI runs GameTests:** `gametest` job in `.github/workflows/build.yml`. The six previously red GameTests were fixed at the root, none skipped:
   * the MPPT counted only a panel touching its input (island looked up by block position, never a node key);
   * the generator rig's LOAD3 terminal sat on the "pure-cable" rail node the cut tests break;
-  * after the battery left, Newton cycled around the converter input's constant-power kink at 1 V, with the solar node collapsed near 0 V, and every later tick restarted from that failed iterate. A converter input now falls back to a resistor below its UVLO voltage (`0.9 × minVin`) instead of 1 V, the kernel keeps only converged solutions as warm starts, and a failed solve retries once from the loads-open bias point.
+  * after the battery left, Newton cycled around the converter input's constant-power kink at 1 V, with the solar node collapsed near 0 V, and every later tick restarted from that failed iterate. A converter input now falls back to a resistor below its UVLO voltage (`0.9 × minVin`) instead of 1 V, the kernel keeps only converged solutions as warm starts, and a failed solve retries once with constant-power loads stamped as plain current draws, which only settles on the stable high-voltage operating point.
 * **Docs aligned with code:** `AGENTS.md` laws, root `core-idea.md` (pointer to `wiki/core-idea.md`), `switchgear.md`, `KernelAttachedBlock` javadoc, relative wiki links.
 
 ### Phase 7: Consumers / Machinery (NEXT)
