@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.switchgear;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
 import com.ostapyrih.voltcraft.block.entity.VoltcraftBlockEntityTypes;
@@ -57,18 +58,7 @@ public class KnifeSwitchBlockEntity extends BlockEntity implements KernelAttache
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(KnifeSwitchBlock.FACING)) {
-                Direction facing = cached.get(KnifeSwitchBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through to NORTH.
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, KnifeSwitchBlock.FACING);
     }
 
     @Override

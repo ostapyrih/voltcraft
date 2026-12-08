@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.switchgear;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
 import com.ostapyrih.voltcraft.block.entity.VoltcraftBlockEntityTypes;
@@ -46,18 +47,7 @@ public class CopperBusbarBlockEntity extends BlockEntity implements KernelAttach
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(CopperBusbarBlock.FACING)) {
-                Direction facing = cached.get(CopperBusbarBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through to NORTH.
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, CopperBusbarBlock.FACING);
     }
 
     @Override

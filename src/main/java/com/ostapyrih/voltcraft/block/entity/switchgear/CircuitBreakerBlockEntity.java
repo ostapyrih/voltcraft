@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.switchgear;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
 import com.ostapyrih.voltcraft.block.entity.VoltcraftBlockEntityTypes;
@@ -66,18 +67,7 @@ public class CircuitBreakerBlockEntity extends BlockEntity implements KernelAtta
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(CircuitBreakerBlock.FACING)) {
-                Direction facing = cached.get(CircuitBreakerBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through to NORTH.
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, CircuitBreakerBlock.FACING);
     }
 
     @Override
