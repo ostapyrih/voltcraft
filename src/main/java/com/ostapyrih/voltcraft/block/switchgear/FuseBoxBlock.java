@@ -1,13 +1,10 @@
 package com.ostapyrih.voltcraft.block.switchgear;
 
 import com.ostapyrih.voltcraft.block.AbstractGridBlock;
-import com.ostapyrih.voltcraft.block.cable.ConductorType;
 import com.ostapyrih.voltcraft.item.VoltcraftItems;
-import com.ostapyrih.voltcraft.simulation.grid.GridManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.item.ItemStack;
@@ -25,7 +22,6 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
@@ -61,11 +57,6 @@ public class FuseBoxBlock extends AbstractGridBlock {
     }
 
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.fullCube();
-    }
-
-    @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         return SHAPE;
     }
@@ -89,11 +80,6 @@ public class FuseBoxBlock extends AbstractGridBlock {
         return state.get(HAS_FUSE) && !state.get(BLOWN);
     }
 
-    @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return null; // Passive fuse enclosure: no block entity.
-    }
-
     public void blow(World world, BlockPos pos, BlockState state) {
         if (state.get(HAS_FUSE) && !state.get(BLOWN)) {
             world.setBlockState(pos, state.with(BLOWN, true), Block.NOTIFY_ALL);
@@ -104,8 +90,8 @@ public class FuseBoxBlock extends AbstractGridBlock {
                     pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                     5, 0.1, 0.1, 0.1, 0.02
                 );
-                GridManager.get(serverWorld).onConductorRemoved(serverWorld, pos);
             }
+            updateGridNode(world, pos, false);
         }
     }
 
@@ -125,11 +111,7 @@ public class FuseBoxBlock extends AbstractGridBlock {
             }
             world.setBlockState(pos, state.with(HAS_FUSE, true).with(BLOWN, false), Block.NOTIFY_ALL);
             world.playSound(null, pos, SoundEvents.BLOCK_DISPENSER_DISPENSE, SoundCategory.BLOCKS, 1.0f, 1.5f);
-
-            if (!world.isClient()) {
-                ServerWorld serverWorld = (ServerWorld) world;
-                GridManager.get(serverWorld).onConductorPlaced(serverWorld, pos, ConductorType.INSULATED_COPPER);
-            }
+            updateGridNode(world, pos, true);
             return ActionResult.SUCCESS;
         }
         return ActionResult.PASS_TO_DEFAULT_BLOCK_ACTION;

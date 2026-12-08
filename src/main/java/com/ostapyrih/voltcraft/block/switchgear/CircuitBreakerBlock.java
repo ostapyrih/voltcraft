@@ -1,15 +1,11 @@
 package com.ostapyrih.voltcraft.block.switchgear;
 
 import com.ostapyrih.voltcraft.block.AbstractGridBlock;
-import com.ostapyrih.voltcraft.block.cable.ConductorType;
-import com.ostapyrih.voltcraft.simulation.grid.GridManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
@@ -21,13 +17,13 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
 /**
  * Resettable thermal-magnetic circuit breaker block.
- * Trips automatically on overcurrent; right-click resets the toggle.\n */
+ * Trips automatically on overcurrent; right-click resets the toggle.
+ */
 public class CircuitBreakerBlock extends AbstractGridBlock {
 
     public static final EnumProperty<Direction> FACING = Properties.HORIZONTAL_FACING;
@@ -53,11 +49,6 @@ public class CircuitBreakerBlock extends AbstractGridBlock {
     }
 
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.fullCube();
-    }
-
-    @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         return SHAPE;
     }
@@ -77,11 +68,6 @@ public class CircuitBreakerBlock extends AbstractGridBlock {
     }
 
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return null; // Passive switch: no block entity.
-    }
-
-    @Override
     protected boolean shouldSeedNode(BlockState state) {
         return !state.get(TRIPPED);
     }
@@ -90,10 +76,7 @@ public class CircuitBreakerBlock extends AbstractGridBlock {
         if (!state.get(TRIPPED)) {
             world.setBlockState(pos, state.with(TRIPPED, true), Block.NOTIFY_ALL);
             world.playSound(null, pos, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, SoundCategory.BLOCKS, 1.2f, 1.8f);
-            if (!world.isClient()) {
-                ServerWorld serverWorld = (ServerWorld) world;
-                GridManager.get(serverWorld).onConductorRemoved(serverWorld, pos);
-            }
+            updateGridNode(world, pos, false);
         }
     }
 
@@ -102,10 +85,7 @@ public class CircuitBreakerBlock extends AbstractGridBlock {
         if (state.get(TRIPPED)) {
             world.setBlockState(pos, state.with(TRIPPED, false), Block.NOTIFY_ALL);
             world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 1.0f, 1.2f);
-            if (!world.isClient()) {
-                ServerWorld serverWorld = (ServerWorld) world;
-                GridManager.get(serverWorld).onConductorPlaced(serverWorld, pos, ConductorType.INSULATED_COPPER);
-            }
+            updateGridNode(world, pos, true);
             return ActionResult.SUCCESS;
         }
         return ActionResult.PASS;

@@ -2,14 +2,11 @@ package com.ostapyrih.voltcraft.block.switchgear;
 
 import com.ostapyrih.voltcraft.block.AbstractGridBlock;
 import com.ostapyrih.voltcraft.block.cable.ConductorType;
-import com.ostapyrih.voltcraft.simulation.grid.GridManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
@@ -21,7 +18,6 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
@@ -54,11 +50,6 @@ public class KnifeSwitchBlock extends AbstractGridBlock {
     }
 
     @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.fullCube();
-    }
-
-    @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         return BASE_SHAPE;
     }
@@ -88,11 +79,6 @@ public class KnifeSwitchBlock extends AbstractGridBlock {
     }
 
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return null; // Passive switch: no block entity.
-    }
-
-    @Override
     protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
         boolean newOpen = !state.get(OPEN);
         world.setBlockState(pos, state.with(OPEN, newOpen), Block.NOTIFY_ALL);
@@ -100,14 +86,7 @@ public class KnifeSwitchBlock extends AbstractGridBlock {
         float pitch = newOpen ? 0.6f : 0.9f;
         world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 1.0f, pitch);
 
-        if (!world.isClient()) {
-            ServerWorld serverWorld = (ServerWorld) world;
-            if (newOpen) {
-                GridManager.get(serverWorld).onConductorRemoved(serverWorld, pos);
-            } else {
-                GridManager.get(serverWorld).onConductorPlaced(serverWorld, pos, ConductorType.HEAVY_COPPER);
-            }
-        }
+        updateGridNode(world, pos, !newOpen);
 
         return ActionResult.SUCCESS;
     }

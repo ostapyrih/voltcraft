@@ -2,12 +2,9 @@ package com.ostapyrih.voltcraft.block.switchgear;
 
 import com.ostapyrih.voltcraft.block.AbstractGridBlock;
 import com.ostapyrih.voltcraft.block.cable.ConductorType;
-import com.ostapyrih.voltcraft.simulation.grid.GridManager;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.StateManager;
@@ -16,7 +13,6 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.block.WireOrientation;
@@ -42,11 +38,6 @@ public class ContactorRelayBlock extends AbstractGridBlock {
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
         builder.add(POWERED, CLOSED);
-    }
-
-    @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.fullCube();
     }
 
     @Override
@@ -79,11 +70,6 @@ public class ContactorRelayBlock extends AbstractGridBlock {
     }
 
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return null; // Passive relay: no block entity.
-    }
-
-    @Override
     protected void neighborUpdate(
         BlockState state,
         World world,
@@ -105,14 +91,7 @@ public class ContactorRelayBlock extends AbstractGridBlock {
                 1.4f
             );
 
-            if (!world.isClient()) {
-                ServerWorld serverWorld = (ServerWorld) world;
-                if (hasPower) {
-                    GridManager.get(serverWorld).onConductorPlaced(serverWorld, pos, ConductorType.HEAVY_COPPER);
-                } else {
-                    GridManager.get(serverWorld).onConductorRemoved(serverWorld, pos);
-                }
-            }
+            updateGridNode(world, pos, hasPower);
         }
     }
 }

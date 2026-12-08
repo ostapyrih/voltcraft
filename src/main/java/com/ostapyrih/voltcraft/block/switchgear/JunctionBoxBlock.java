@@ -4,10 +4,8 @@ import com.ostapyrih.voltcraft.block.AbstractGridBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.BlockView;
 
 /**
@@ -19,11 +17,6 @@ public class JunctionBoxBlock extends AbstractGridBlock {
 
     public JunctionBoxBlock(Settings settings) {
         super(settings);
-    }
-
-    @Override
-    protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return VoxelShapes.fullCube();
     }
 
     @Override
@@ -39,10 +32,5 @@ public class JunctionBoxBlock extends AbstractGridBlock {
     @Override
     protected boolean shouldSeedNode(BlockState state) {
         return true;
-    }
-
-    @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
-        return null; // Passive junction: no block entity.
     }
 }
