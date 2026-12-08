@@ -17,12 +17,15 @@ This page is the single source of truth for project status. Other pages (`core-i
 
 ### Phase 6.5: Core Stabilisation (NOW)
 * **Switchgear protection (decided 2026-12-08):** only the circuit breaker and the fuse box carry a `KernelAttachedBlock` block entity and measure current.
-  * `CircuitBreakerBlock` / `FuseBoxBlock` create their block entities; a trip/blow in the BE flips the blockstate via the existing `trip()` / `blow()`.
-  * `BreakerElement` gains a thermal-magnetic trip curve (instant on short circuit, delayed on moderate overload). Ratings to be fixed in `wiki/conductors/switchgear.md`.
-  * `FuseElement` keeps its integrity model (30 A rated); a blown fuse is replaced with `fuse_alloy_ingot`.
-  * Knife switch, contactor relay, copper busbar and junction box stay passive grid nodes (node seeding, no BE). Their unused block entities, element classes and `BlockEntityType` registrations are removed.
-  * GameTests: a short circuit trips the breaker; sustained current above 30 A blows the fuse; nominal current trips neither.
-* **CI runs GameTests:** add a `runGameTest` job to `.github/workflows/build.yml`; first fix or explicitly mark known-red cases (e.g. `testBatteryRemovedFeedsLoadDirectly`).
+  * ✅ `CircuitBreakerBlock` / `FuseBoxBlock` create their block entities; a trip/blow in the BE flips the blockstate (`showTrip()` / `showBlow()`).
+  * ✅ `BreakerElement` has a thermal-magnetic trip curve: rated 32 A, instant at 10×, thermal ~3.3 s at 2×. Ratings in `wiki/conductors/switchgear.md`.
+  * ✅ `FuseElement` keeps its integrity model (30 A rated, ~11 s at 60 A); a blown fuse is replaced with `fuse_alloy_ingot`.
+  * ✅ Knife switch, contactor relay, copper busbar and junction box stay passive grid nodes (node seeding, no BE). Their unused block entities, element classes and `BlockEntityType` registrations are removed.
+  * ✅ GameTests (`SwitchgearProtectionGameTests`): a short circuit trips the breaker, a 2× overload trips it thermally, a short blows the fuse, nominal current trips neither.
+* ✅ **CI runs GameTests:** `gametest` job in `.github/workflows/build.yml`. The six previously red GameTests were fixed at the root, none skipped:
+  * the MPPT counted only a panel touching its input (island looked up by block position, never a node key);
+  * the generator rig's LOAD3 terminal sat on the "pure-cable" rail node the cut tests break;
+  * after the battery left, Newton cycled around the converter input's constant-power kink at 1 V, with the solar node collapsed near 0 V, and every later tick restarted from that failed iterate. A converter input now falls back to a resistor below its UVLO voltage (`0.9 × minVin`) instead of 1 V, the kernel keeps only converged solutions as warm starts, and a failed solve retries once from the loads-open bias point.
 * **Docs aligned with code:** `AGENTS.md` laws, root `core-idea.md` (pointer to `wiki/core-idea.md`), `switchgear.md`, `KernelAttachedBlock` javadoc, relative wiki links.
 
 ### Phase 7: Consumers / Machinery (NEXT)

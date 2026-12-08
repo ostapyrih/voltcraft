@@ -1,3 +1,12 @@
+## [2026-12-08] fix | Phase 6.5: breaker/fuse protection, GameTests in CI, six red GameTests fixed
+
+* **Protection:** `CircuitBreakerBlockEntity` (32 A, magnetic 10×, thermal ~3.3 s at 2×) and `FuseBoxBlockEntity` (30 A, ~11 s at 60 A) attach to the kernel and trip/blow on overcurrent. Unused knife switch, contactor, busbar and junction box BEs/elements removed. Old placed breakers/fuse boxes need re-placing.
+* **CI:** new `gametest` job runs `./gradlew runGameTest`; 34/34 GameTests green, none skipped.
+* **Root causes of the six red GameTests:**
+  1. `ChargeControllerBlockEntity.getUpstreamAvailableSolarWatts` looked the island up by block position (never a node key), so only a touching panel counted. Now keyed on the input (+) terminal node. Parallel tests recalibrated to the irradiance model (~290 W per MONO-400W at noon).
+  2. Generator rig: LOAD3's (+) terminal sat on `DIRECT_PLUS_MID`, so the "pure-cable" cut never isolated LOAD2. LOAD3 moved one level up on riser cables.
+  3. `testBatteryRemovedFeedsLoadDirectly`: logged Newton iterations showed a limit cycle around the converter input's constant-power vMin (1 V) with the solar node collapsed to ~1 V; the failed iterate was saved as the next warm start, so it never recovered. Converter input floor is now its UVLO voltage (`0.9 × minVin`), only converged solutions become warm starts, and a failed solve retries once from the loads-open bias point.
+
 ## [2026-12-08] plan | Roadmap consolidated; switchgear protection decision
 
 * **User directive:** reconcile the original plan with what grid-rehaul actually built; change the plan first, code after.

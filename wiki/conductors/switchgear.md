@@ -8,15 +8,22 @@ Part of the [[../core-idea|VoltCraft Core Idea & Architecture]] specification.
 
 Switchgear hardware controls current flow, isolates network partitions, and protects cables and machines against catastrophic overcurrent and fire.
 
-> **Code status (audited 2026-12-08):** all 6 blocks exist (`block/switchgear/*.java`,
-> registered in `VoltcraftBlocks`, recipes + loot + blockstates generated). Today none of them
-> creates a `BlockEntity`: each closed block seeds a grid node in `GridManager`, so switching
-> works but **the breaker never trips and the fuse never blows on overcurrent** (only manual use).
-> **Decided 2026-12-08 (Phase 6.5):** the circuit breaker and fuse box get `KernelAttachedBlock`
-> block entities that measure current and trip/blow; knife switch, contactor, busbar and junction
-> box stay passive nodes. See [[../implementation-plan|Implementation Plan]]. **No `fuse_cartridge_*` items exist** — `FuseBoxBlock` recipe uses
-> `fuse_alloy_ingot` directly. Amp ratings below ($500\text{ A}$, $100\text{ A}$) are spec text;
-> no per-block ampacity constant was found in code.
+> **Code status (Phase 6.5, 2026-12-08):** all 6 blocks exist (`block/switchgear/*.java`,
+> registered in `VoltcraftBlocks`, recipes + loot + blockstates generated).
+> * **Circuit breaker** and **fuse box** carry `KernelAttachedBlock` block entities and protect
+>   against overcurrent. Both are directional two-terminal devices: they connect only along their
+>   facing axis and do not seed a grid node of their own.
+>   * Breaker (`BreakerElement`): rated $32\text{ A}$. Magnetic trip is instant at
+>     $\ge 10\times$ rated ($320\text{ A}$). Thermal trip integrates $(I/I_n)^2 - 1$ per second
+>     and trips at 10 (about $3.3\text{ s}$ at $2\times$ rated); it cools back to 0 below rated.
+>     Right-click resets a tripped breaker.
+>   * Fuse (`FuseElement`): rated $30\text{ A}$, integrity decays above rating (about $11\text{ s}$
+>     at $60\text{ A}$, one tick at a bolted short). Replace a blown fuse with `fuse_alloy_ingot`.
+>   * Breakers and fuse boxes placed before Phase 6.5 have no block entity: break and re-place them.
+> * **Knife switch, contactor, busbar, junction box** stay passive grid nodes (a closed block seeds
+>   a node in `GridManager`; no block entity). Their amp ratings below ($500\text{ A}$,
+>   $100\text{ A}$) are spec text only.
+> * **No `fuse_cartridge_*` items exist**: the `FuseBoxBlock` recipe uses `fuse_alloy_ingot` directly.
 
 ---
 

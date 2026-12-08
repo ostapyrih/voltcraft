@@ -460,49 +460,6 @@ public class SolarMpptGameTests {
         });
     }
 
-    private static String describe(com.ostapyrih.voltcraft.simulation.grid.GridManager gm, BlockPos blockPos) {
-        for (var isl : gm.getIslands()) {
-            if (isl.elementIndex().containsKey(blockPos)) {
-                return isl.blocks().size() + "blk/" + isl.nodeCount() + "n";
-            }
-        }
-        return "none";
-    }
-
-    /** Diagnostic: last kernel solve of the MPPT output island plus live telemetry. */
-    private static void logSolve(TestContext context, String tag) {
-        ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
-        var load = GameTestCircuitBuilder.getLoad(context);
-        if (mppt == null || load == null) {
-            System.out.println("GT SOLVE " + tag + ": mppt/load missing");
-            return;
-        }
-        var island = com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld())
-            .getIslandAt(mppt.getTerminalPositions()[2].toImmutable());
-        var r = island == null ? null : island.lastSolveResult();
-        System.out.println("GT SOLVE " + tag
-            + ": island=" + (island == null ? "null" : island.blocks().size() + "blk/" + island.nodeCount() + "n")
-            + " conv=" + (r == null ? "null" : r.converged())
-            + " sing=" + (r == null ? "null" : r.singular())
-            + " res=" + (r == null ? "null" : String.format("%.3g", r.residual()))
-            + " it=" + (r == null ? "null" : r.newtonIterations())
-            + " fb=" + (r == null ? "null" : r.fallbackActive())
-            + " Vin=" + String.format("%.2f", mppt.getInputVoltage())
-            + " Vout=" + String.format("%.2f", mppt.getOutputVoltage())
-            + " Pout=" + String.format("%.1f", mppt.getOutputPowerWatts())
-            + " trip=" + mppt.isTripped()
-            + " loadV=" + String.format("%.2f", load.getLastMeasuredVoltage())
-            + " loadP=" + String.format("%.1f", load.getLastDeliveredPower())
-            + " Pin=" + String.format("%.1f", mppt.getInputPowerWatts())
-            + " Iout=" + String.format("%.2f", mppt.getOutputCurrentAmps())
-            + " avail=" + String.format("%.1f", mppt.getUpstreamAvailableSolarWatts())
-            + " storage=" + mppt.hasDownstreamStorage()
-            + " loadIn=" + (island != null && island.elementIndex().containsKey(load.getPos()))
-            + " mpptIn=" + (island != null && island.elementIndex().containsKey(mppt.getPos()))
-            + " loadIsl=" + describe(com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld()), load.getPos())
-            + " islands=" + com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld()).getIslands().size());
-    }
-
     @GameTest(structure = "fabric-gametest-api-v1:empty", skyAccess = true, maxTicks = 80)
     public void testBatteryRemovedFeedsLoadDirectly(TestContext context) {
         GameTestCircuitBuilder.buildCircuit(context);
@@ -520,7 +477,6 @@ public class SolarMpptGameTests {
         });
 
         context.runAtTick(30, () -> {
-            logSolve(context, "T-BATRM t30");
             ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
             var load = GameTestCircuitBuilder.getLoad(context);
             context.assertTrue(mppt != null && load != null, "MPPT and load must exist");

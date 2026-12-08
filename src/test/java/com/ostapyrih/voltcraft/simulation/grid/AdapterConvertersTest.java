@@ -685,4 +685,31 @@ class AdapterConvertersTest {
         assertTrue(pOutDelivered > 350.0,
             "Converter should still supply significant solar power (" + pOutDelivered + "W)");
     }
+
+    /**
+     * A constant-power input on a weak source (solar-like 48 V / 3 ohm, 105 W) has
+     * two P = V*I operating points, ~7.8 V and ~40.2 V. A warm start near 0 V (an
+     * island rebuild) used to land on the collapsed one; with the input floor at
+     * the converter's UVLO voltage only the healthy point is left.
+     */
+    @Test
+    void inputFloorKeepsWeakSourceOffCollapsedBranch() {
+        double[] tele = new double[ConverterElement.TELE_LEN];
+        ConverterElement mppt = new ConverterElement(() -> false, () -> 105.0, () -> 14.4,
+            () -> 30.0, () -> 13.5, ConverterElement.SOURCE_R_OHM, tele);
+        ElectricalKernel k = new ElectricalKernel();
+        k.setNodeCount(4);
+        k.setOmega(0.0);
+        k.setElements(
+            List.of(new TestThevenin(48.0, 3.0), mppt, new TestResistor(2.0)),
+            List.of(new int[]{0, 1}, new int[]{0, 1, 2, 3}, new int[]{2, 3}));
+        k.setConductors(List.of());
+        k.setInitialVoltage(new Complex[]{
+            new Complex(1.15, 0.0), Complex.ZERO, Complex.ZERO, Complex.ZERO});
+
+        KernelSolveResult r = k.solve();
+        assertTrue(r.converged(), "must converge, residual=" + r.residual());
+        double vIn = r.voltage()[0].re - r.voltage()[1].re;
+        assertEquals(40.155, vIn, 0.01, "input must settle on the healthy high-voltage branch");
+    }
 }

@@ -62,6 +62,7 @@ public final class ConverterElement implements ElectricalElement {
     private final DoubleSupplier inputDemandWatts;
     private final DoubleSupplier outputEmf;
     private final DoubleSupplier nominalInputVoltage;
+    private final DoubleSupplier inputFloorVolts;
     private final double sourceROhm;
     private final double[] telemetryCell;
 
@@ -74,6 +75,22 @@ public final class ConverterElement implements ElectricalElement {
     public ConverterElement(BooleanSupplier tripped, DoubleSupplier inputDemandWatts,
                             DoubleSupplier outputEmf, DoubleSupplier nominalInputVoltage,
                             double sourceROhm, double[] telemetryCell) {
+        this(tripped, inputDemandWatts, outputEmf, nominalInputVoltage, () -> CP_VMIN_VOLTS,
+            sourceROhm, telemetryCell);
+    }
+
+    /**
+     * @param inputFloorVolts DC input voltage below which the input stops drawing
+     *        constant power and falls back to the resistor {@code R = vFloor^2 / P}
+     *        (see {@link Stamps#constantPower}). A converter in under-voltage lockout
+     *        does not draw its rated power, so a floor at its UVLO voltage keeps a weak
+     *        source (a solar panel) off the collapsed low-voltage branch of P = V*I.
+     *        Values below {@link #CP_VMIN_VOLTS} are raised to it.
+     */
+    public ConverterElement(BooleanSupplier tripped, DoubleSupplier inputDemandWatts,
+                            DoubleSupplier outputEmf, DoubleSupplier nominalInputVoltage,
+                            DoubleSupplier inputFloorVolts, double sourceROhm, double[] telemetryCell) {
+        this.inputFloorVolts = Objects.requireNonNull(inputFloorVolts, "inputFloorVolts");
         this.tripped = Objects.requireNonNull(tripped, "tripped");
         this.inputDemandWatts = Objects.requireNonNull(inputDemandWatts, "inputDemandWatts");
         this.outputEmf = Objects.requireNonNull(outputEmf, "outputEmf");
@@ -114,8 +131,10 @@ public final class ConverterElement implements ElectricalElement {
         double demand = inputDemandWatts.getAsDouble();
         if (Double.isFinite(demand) && demand > 0.0) {
             if (omega == 0.0) {
+                double floor = inputFloorVolts.getAsDouble();
+                double vMin = Double.isFinite(floor) ? Math.max(CP_VMIN_VOLTS, floor) : CP_VMIN_VOLTS;
                 Stamps.constantPower(y, in, terminals[0], terminals[1], v,
-                    demand, CP_VMIN_VOLTS, 0.0);
+                    demand, vMin, 0.0);
             } else {
                 // AC approximation: constant-power has no AC linearization, so the input
                 // draws the same power resistively at nominal voltage (R = Vnom^2 / P).

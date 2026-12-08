@@ -210,13 +210,36 @@ public final class ElectricalKernel {
         }
         validateTerminals(n);
         validateConductors(n);
+        KernelSolveResult result = newtonSolve(warmStart(n));
+        if (!result.converged() && !result.singular()) {
+            // A warm start left on the collapsed side of a constant-power load (for
+            // example after a rebuild seeds a node near 0 V) can trap Newton in a
+            // limit cycle around the load's vMin kink, and every later tick would
+            // restart from the same point. Retry once from the loads-open bias point,
+            // where every source sits at its EMF.
+            KernelSolveResult retry = newtonSolve(initialBiasPoint(n));
+            if (retry.converged()) {
+                result = retry;
+            }
+        }
+        // Only a converged operating point becomes the next warm start; a failed
+        // iterate is kept only when there is nothing better to fall back to.
+        if (result.converged() || lastSolution == null || lastSolution.length != n) {
+            lastSolution = result.voltage().clone();
+        }
+        return result;
+    }
+
+    /** Damped Newton iteration from {@code start}; does not touch {@code lastSolution}. */
+    private KernelSolveResult newtonSolve(Complex[] start) {
+        int n = nodeCount;
         int newtonIterations = 0;
         int totalLinearSteps = 0;
         boolean singular = false;
         boolean converged = false;
         boolean fallbackActive = false;
         double residual = Double.POSITIVE_INFINITY;
-        Complex[] v = warmStart(n);
+        Complex[] v = start;
         while (newtonIterations < GridConstants.NEWTON_MAX_ITER) {
             Complex[][] y = ComplexNodalSolver.zeroMatrix(n);
             Complex[] inj = ComplexNodalSolver.zeroVector(n);
@@ -268,7 +291,6 @@ public final class ElectricalKernel {
         if (singular) {
             converged = false;
         }
-        lastSolution = v.clone();
         return new KernelSolveResult(v, converged, singular, residual, newtonIterations, totalLinearSteps,
                 fallbackActive);
     }
