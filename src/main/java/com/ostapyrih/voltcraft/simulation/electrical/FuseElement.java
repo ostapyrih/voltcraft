@@ -19,7 +19,11 @@ public final class FuseElement implements ElectricalElement {
         public static final double RATED_CURRENT_A = 30.0;
         public static final double THERMAL_CAPACITY_J_PER_K = 10.0;
         public static final double COOLING_COEFF_W_PER_K = 0.5;
-        public static final double INTEGRITY_DECAY_K = 1e-6;
+        /**
+         * Integrity loss per second per A^2 of overload: about 11 s at 60 A, 100 s at 40 A,
+         * one tick at a short circuit of several hundred amps.
+         */
+        public static final double INTEGRITY_DECAY_K = 1e-4;
 
         public static final int STATE_TEMP = 0;
         public static final int STATE_INTEGRITY = 1;

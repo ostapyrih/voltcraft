@@ -16,11 +16,7 @@ import com.ostapyrih.voltcraft.block.entity.generation.SolarPanelBlockEntity;
 import com.ostapyrih.voltcraft.block.entity.storage.BatteryBlockEntity;
 import com.ostapyrih.voltcraft.block.entity.storage.BatteryRackBlockEntity;
 import com.ostapyrih.voltcraft.block.entity.switchgear.CircuitBreakerBlockEntity;
-import com.ostapyrih.voltcraft.block.entity.switchgear.ContactorRelayBlockEntity;
-import com.ostapyrih.voltcraft.block.entity.switchgear.CopperBusbarBlockEntity;
 import com.ostapyrih.voltcraft.block.entity.switchgear.FuseBoxBlockEntity;
-import com.ostapyrih.voltcraft.block.entity.switchgear.JunctionBoxBlockEntity;
-import com.ostapyrih.voltcraft.block.entity.switchgear.KnifeSwitchBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
@@ -128,31 +124,7 @@ public class VoltcraftBlockEntityTypes {
         VoltcraftBlocks.CREATIVE_LOAD
     );
 
-    // --- Static switchgear adapters (kernel-attached, no wire ticking) ---
-
-    public static final BlockEntityType<KnifeSwitchBlockEntity> KNIFE_SWITCH_BLOCK_ENTITY = register(
-        "knife_switch_block_entity",
-        KnifeSwitchBlockEntity::new,
-        VoltcraftBlocks.KNIFE_SWITCH
-    );
-
-    public static final BlockEntityType<ContactorRelayBlockEntity> CONTACTOR_RELAY_BLOCK_ENTITY = register(
-        "contactor_relay_block_entity",
-        ContactorRelayBlockEntity::new,
-        VoltcraftBlocks.CONTACTOR_RELAY
-    );
-
-    public static final BlockEntityType<CopperBusbarBlockEntity> COPPER_BUSBAR_BLOCK_ENTITY = register(
-        "copper_busbar_block_entity",
-        CopperBusbarBlockEntity::new,
-        VoltcraftBlocks.COPPER_BUSBAR
-    );
-
-    public static final BlockEntityType<JunctionBoxBlockEntity> JUNCTION_BOX_BLOCK_ENTITY = register(
-        "junction_box_block_entity",
-        JunctionBoxBlockEntity::new,
-        VoltcraftBlocks.JUNCTION_BOX
-    );
+    // --- Protective switchgear (kernel-attached; measures current and trips) ---
 
     public static final BlockEntityType<CircuitBreakerBlockEntity> CIRCUIT_BREAKER_BLOCK_ENTITY = register(
         "circuit_breaker_block_entity",

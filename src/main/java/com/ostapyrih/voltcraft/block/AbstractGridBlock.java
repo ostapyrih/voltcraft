@@ -103,11 +103,15 @@ public abstract class AbstractGridBlock extends Block implements IElectricalConn
 
     @Override
     protected void onStateReplaced(BlockState state, ServerWorld world, BlockPos pos, boolean moved) {
-        if (!state.isOf(world.getBlockState(pos).getBlock()) && shouldSeedNode(state)) {
-            GridManager.get(world).onConductorRemoved(world, pos);
+        if (!state.isOf(world.getBlockState(pos).getBlock())) {
+            if (shouldSeedNode(state)) {
+                GridManager.get(world).onConductorRemoved(world, pos);
+            }
+            // Detach only when the block itself goes away: a same-block state change
+            // (breaker trip, fuse blow) keeps its block entity attached to the kernel.
+            // A safe no-op when no block entity was registered.
+            GridManager.get(world).removeAttachedBlock(pos);
         }
-        // Unconditional detach: a safe no-op when no block entity was registered.
-        GridManager.get(world).removeAttachedBlock(pos);
         super.onStateReplaced(state, world, pos, moved);
     }
 

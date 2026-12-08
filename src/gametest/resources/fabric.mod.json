@@ -7,7 +7,8 @@
     "fabric-gametest": [
       "com.ostapyrih.voltcraft.gametest.cases.SolarMpptGameTests",
       "com.ostapyrih.voltcraft.gametest.cases.SolarMpptParallelGameTests",
-      "com.ostapyrih.voltcraft.gametest.cases.GeneratorLoadEuGameTests"
+      "com.ostapyrih.voltcraft.gametest.cases.GeneratorLoadEuGameTests",
+      "com.ostapyrih.voltcraft.gametest.cases.SwitchgearProtectionGameTests"
     ],
     "main": [
       "com.ostapyrih.voltcraft.gametest.VoltcraftGameTestMod"
