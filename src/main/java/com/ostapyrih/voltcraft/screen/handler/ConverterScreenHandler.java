@@ -17,7 +17,7 @@ import net.minecraft.util.math.Direction;
  * Synchronizes real-time telemetry (input/output V, I, P, efficiency, temp, THD, status, ports)
  * and handles voltage step adjustments, preset selections, and trip resets.
  */
-public class ConverterScreenHandler extends ScreenHandler {
+public class ConverterScreenHandler extends ScreenHandler implements BlockBoundScreenHandler {
 
     public static final int PROP_INPUT_VOLTAGE_X10 = 0;
     public static final int PROP_INPUT_CURRENT_LOW = 1;
@@ -105,6 +105,7 @@ public class ConverterScreenHandler extends ScreenHandler {
         return (high << 16) | (low & 0xFFFF);
     }
 
+    @Override
     public BlockPos getPos() {
         return pos;
     }
@@ -245,10 +246,6 @@ public class ConverterScreenHandler extends ScreenHandler {
     public void setNominalInputVoltageLocal(double voltage) {
         double clamped = Math.clamp(voltage, 1.0, 600.0);
         propertyDelegate.set(PROP_NOMINAL_INPUT_VOLTAGE_X10, (int) Math.round(clamped * 10.0));
-    }
-
-    public void setTargetVoltageFromPacket(double voltage) {
-        setTargetVoltageLocal(voltage);
     }
 
     @Override
