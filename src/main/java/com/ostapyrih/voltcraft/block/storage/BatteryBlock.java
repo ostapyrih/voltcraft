@@ -87,7 +87,7 @@ public class BatteryBlock extends AbstractGridBlock {
     }
 
     // No ticker: the storage has no per-block tick work. Grid participation is
-    // discovered centrally by ElectricalGrid.refreshParticipants.
+    // discovered centrally by GridManager.
 
     @Override
     protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
