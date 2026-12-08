@@ -460,6 +460,15 @@ public class SolarMpptGameTests {
         });
     }
 
+    private static String describe(com.ostapyrih.voltcraft.simulation.grid.GridManager gm, BlockPos blockPos) {
+        for (var isl : gm.getIslands()) {
+            if (isl.elementIndex().containsKey(blockPos)) {
+                return isl.blocks().size() + "blk/" + isl.nodeCount() + "n";
+            }
+        }
+        return "none";
+    }
+
     /** Diagnostic: last kernel solve of the MPPT output island plus live telemetry. */
     private static void logSolve(TestContext context, String tag) {
         ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
@@ -483,7 +492,15 @@ public class SolarMpptGameTests {
             + " Pout=" + String.format("%.1f", mppt.getOutputPowerWatts())
             + " trip=" + mppt.isTripped()
             + " loadV=" + String.format("%.2f", load.getLastMeasuredVoltage())
-            + " loadP=" + String.format("%.1f", load.getLastDeliveredPower()));
+            + " loadP=" + String.format("%.1f", load.getLastDeliveredPower())
+            + " Pin=" + String.format("%.1f", mppt.getInputPowerWatts())
+            + " Iout=" + String.format("%.2f", mppt.getOutputCurrentAmps())
+            + " avail=" + String.format("%.1f", mppt.getUpstreamAvailableSolarWatts())
+            + " storage=" + mppt.hasDownstreamStorage()
+            + " loadIn=" + (island != null && island.elementIndex().containsKey(load.getPos()))
+            + " mpptIn=" + (island != null && island.elementIndex().containsKey(mppt.getPos()))
+            + " loadIsl=" + describe(com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld()), load.getPos())
+            + " islands=" + com.ostapyrih.voltcraft.simulation.grid.GridManager.get(context.getWorld()).getIslands().size());
     }
 
     @GameTest(structure = "fabric-gametest-api-v1:empty", skyAccess = true, maxTicks = 80)
