@@ -8,10 +8,13 @@ Part of the [[../core-idea|VoltCraft Core Idea & Architecture]] specification.
 
 Switchgear hardware controls current flow, isolates network partitions, and protects cables and machines against catastrophic overcurrent and fire.
 
-> **Code status (audited 2026-09-28):** all 6 blocks exist (`block/switchgear/*.java`,
-> registered in `VoltcraftBlocks`, recipes + loot + blockstates generated). They have **no**
-> `BlockEntity` by design (Law #1: no wire ticking) — grid join/split is handled centrally by
-> `ElectricalGrid`. **No `fuse_cartridge_*` items exist** — `FuseBoxBlock` recipe uses
+> **Code status (audited 2026-12-08):** all 6 blocks exist (`block/switchgear/*.java`,
+> registered in `VoltcraftBlocks`, recipes + loot + blockstates generated). Today none of them
+> creates a `BlockEntity`: each closed block seeds a grid node in `GridManager`, so switching
+> works but **the breaker never trips and the fuse never blows on overcurrent** (only manual use).
+> **Decided 2026-12-08 (Phase 6.5):** the circuit breaker and fuse box get `KernelAttachedBlock`
+> block entities that measure current and trip/blow; knife switch, contactor, busbar and junction
+> box stay passive nodes. See [[../implementation-plan|Implementation Plan]]. **No `fuse_cartridge_*` items exist** — `FuseBoxBlock` recipe uses
 > `fuse_alloy_ingot` directly. Amp ratings below ($500\text{ A}$, $100\text{ A}$) are spec text;
 > no per-block ampacity constant was found in code.
 

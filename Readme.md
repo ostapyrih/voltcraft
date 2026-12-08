@@ -123,11 +123,12 @@ Implement `KernelAttachedBlock` on your BlockEntities and expose terminals via w
 
 ## Docs
 
-- `core-idea.md` — vision, math, grid lifecycle, subsystem map
+- `wiki/core-idea.md` — vision, math, grid lifecycle, subsystem map
+- `wiki/implementation-plan.md` — roadmap and current status (single source)
 - `wiki/index.md` — master catalog: conductors, storage, conversion, generation, machinery, tools, materials
 - `wiki/log.md` — chronological change log
 - `AGENTS.md` — contributor / agent directives (physics laws, API isolation, modern 1.21 APIs)
-- `llm-wiki.md` — wiki maintenance conventions
+- `raw/llm-wiki.md` — wiki maintenance conventions
 
 ## Project layout
 
@@ -139,7 +140,7 @@ src/main/java/com/ostapyrih/voltcraft/
   block/entity/   # BlockEntities (converters, batteries, solar, generators)
   item/  component/  screen/  network/  command/  world/
 src/test/java/... # LinearCircuitTest, NonlinearElementTest, KernelRobustnessTest, Adapter* (sources/converters/switchgear/topology/cleanup/integration), SolarMpptBatteryLoadSystemTest, GeneratorLoadEuSystemTest, etc.
-wiki/ raw/ core-idea.md
+wiki/ raw/ docs/
 ```
 
 ## Contributing

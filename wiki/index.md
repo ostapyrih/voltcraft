@@ -15,13 +15,13 @@ Welcome to the VoltCraft persistent LLM wiki. This catalog indexes all architect
 > `ElectricalTickDedupe.java`; `api/electrical/*` + `api/data/Phasor.java`): legacy
 > `ElectricalGrid` / `GridNode` / `GridConductor` / `GridTopologyHelper` /
 > `ModifiedNodalAnalysis` / `ACSolver` / `api/energy/*` are deleted (empty legacy dir).
-> Status tags below: ✅ implemented · ⚠️ partial/stale · ❌ design-only (Phase 7 queued).
+> Status tags below: ✅ implemented · ⚠️ partial/stale · ❌ design-only (Phase 8 queued).
 
 ---
 
 ## 🏛️ Core Idea & System Design
 * [[core-idea|VoltCraft Core Idea & Architecture]] — Master foundational vision, core simulation philosophy, mathematical foundations, graph-based grid network architecture, and API package isolation.
-* [[implementation-plan|Code Architecture & Implementation Plan]] — Complete Java 21 / Fabric package structure, API contracts, centralized simulation engine design, and 8-phase streamlined development roadmap.
+* [[implementation-plan|Code Architecture & Implementation Plan]] — Complete Java 21 / Fabric package structure, API contracts, centralized simulation engine design, roadmap (single source of project status: done, now, next).
 
 ---
 
@@ -57,7 +57,7 @@ Welcome to the VoltCraft persistent LLM wiki. This catalog indexes all architect
 ---
 
 ## 🛠️ Tools, Bench & Diagnostics (`wiki/tools/`)
-* [[tools/instruments-and-safety|Tools, Diagnostic Instruments & Safety PPE]] ❌ **Design-only — Phase 7 QUEUED, 0 items implemented.** Multimeters, clamp meters, oscilloscope tablets, thermal cameras, strippers, gloves, cartridge fuses, charger bench: spec text with banner.
+* [[tools/instruments-and-safety|Tools, Diagnostic Instruments & Safety PPE]] ❌ **Design-only — Phase 8 QUEUED, 0 items implemented.** Multimeters, clamp meters, oscilloscope tablets, thermal cameras, strippers, gloves, cartridge fuses, charger bench: spec text with banner.
 * [[tools/creative-testing|Creative Testing Blocks & Grid Diagnostic Tools]] ✅ — Both creative blocks implemented (no recipes); exact voltage/current/$R_{\text{int}}$/frequency preset arrays; `/voltcraft` command syntax corrected to raycast form (no XYZ args, no 400 Hz preset).
 
 > Note: `AGENTS.md` references a `wiki/machinery/` category (furnaces, motors, electrolyzers, pumps,
@@ -68,5 +68,5 @@ Welcome to the VoltCraft persistent LLM wiki. This catalog indexes all architect
 
 ## Wiki Metadata
 * **Maintained By:** Antigravity / LLM Agent
-* **Conventions:** See [AGENTS.md](file:///home/ostapyrih/Projects/voltcraft/AGENTS.md) and [llm-wiki.md](file:///home/ostapyrih/Projects/voltcraft/llm-wiki.md)
+* **Conventions:** See [AGENTS.md](../AGENTS.md) and [llm-wiki.md](../raw/llm-wiki.md)
 * **Log:** [[log|Activity Log]]

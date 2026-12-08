@@ -1,3 +1,11 @@
+## [2026-12-08] plan | Roadmap consolidated; switchgear protection decision
+
+* **User directive:** reconcile the original plan with what grid-rehaul actually built; change the plan first, code after.
+* **Findings:** circuit breaker and fuse box never trip/blow on overcurrent (`trip()` / `blow()` have no callers; their block entities are registered but never created); no survival consumers besides the Energy Bridge; `AGENTS.md` laws and root `core-idea.md` still described `ElectricalGrid`; GameTests are excluded from CI.
+* **Decision (Ostap, 2026-12-08):** protection only on breaker + fuse box via `KernelAttachedBlock` BEs; knife switch, contactor, busbar, junction box stay passive nodes and their unused BEs/elements will be removed.
+* **Plan changes:** `implementation-plan.md` now opens with a roadmap table (1–6 + rehaul done, 6.5 stabilisation now, 7 consumers next, 8 tools queued — formerly 7). `AGENTS.md` Laws #1/#3/#4/#6 rewritten for the kernel; fire on overcurrent marked deferred. Root `core-idea.md` is a pointer to `wiki/core-idea.md`; duplicate root `llm-wiki.md` removed (`raw/llm-wiki.md` kept). Absolute `file:///home/...` links made relative. `switchgear.md` status and `KernelAttachedBlock` javadoc corrected.
+* **No behaviour change** in this entry; code follows in Phase 6.5 PRs.
+
 ## [2026-10-04] assets | Overhauled pixel-art textures for all 11 electronic & semiconductor components
 
 * **User directive:** in creative tab "Electronics & Components" (`COMPONENTS_GROUP`), battery cells already have proper textures, but component items had 3-color generic rounded square placeholders.
@@ -154,14 +162,14 @@
   1. **MPPT Power Overdemand & Output Foldback:**
      - In `ConverterElement.stamp`, MPPT output was stamped as an unconstrained Thevenin source ($R=0.05\,\Omega, V_{\text{emf}}=14.4\,\text{V}$). Under heavy parallel load on a 12V bus, current soared to $>50\,\text{A}$ ($>600\,\text{W}$). `AbstractPowerConverterBlockEntity.tickElectrical` previously staged upstream demand as $P_{\text{out}} / \eta + 2.0\,\text{W}$ without capping to available solar generation ($P_{\text{solar}}$), demanding impossible power from a 400W panel.
      - Demanding a 600W constant-power load on a 400W source has no real mathematical solution. Newton-Raphson in `ElectricalKernel.solve()` diverged (`converged = false`), which caused `ElectricalKernel.tick()` to skip element state/telemetry integration, freezing the 2500W load telemetry at 0W until the MPPT was detached.
-     - Fixed in [`ChargeControllerBlockEntity.java`](file:///home/ostapyrih/Projects/voltcraft/src/main/java/com/ostapyrih/voltcraft/block/entity/generation/ChargeControllerBlockEntity.java):
+     - Fixed in [`ChargeControllerBlockEntity.java`](../src/main/java/com/ostapyrih/voltcraft/block/entity/generation/ChargeControllerBlockEntity.java):
        - Dynamically fold back output EMF: $P_{\text{out,max}} = P_{\text{solar}} \times \eta$, $I_{\text{max}} = \min(60\,\text{A}, P_{\text{out,max}} / V_{\text{bus}})$, $V_{\text{target}} = \min(V_{\text{absorption}}, V_{\text{bus}} + I_{\text{max}} \cdot R_{\text{source}})$. Heavy parallel loads now draw extra current from the battery instead of collapsing the solar panel.
        - Clamped `stagedInputDemandWatts` to `availSolar`.
   2. **Topological Return Path Verification (Single-Wire Phantom Current):**
      - When only one wire was connected between a solar panel and MPPT, the internal admittances formed an open chain. In MNA, grounding an arbitrary node in that component destroyed current conservation on Norton injections, driving phantom current through the ground reference.
-     - Added `hasReturnPath(termA, termB, excludeElementIndex, excludePort)` in [`ElectricalKernel.java`](file:///home/ostapyrih/Projects/voltcraft/src/main/java/com/ostapyrih/voltcraft/simulation/grid/ElectricalKernel.java) to verify topological return circuits. If a 4-terminal converter's input port has no closed return path, Port 0 degenerates its stamp and clamps input voltages and currents to 0.0, strictly enforcing cut-set laws.
+     - Added `hasReturnPath(termA, termB, excludeElementIndex, excludePort)` in [`ElectricalKernel.java`](../src/main/java/com/ostapyrih/voltcraft/simulation/grid/ElectricalKernel.java) to verify topological return circuits. If a 4-terminal converter's input port has no closed return path, Port 0 degenerates its stamp and clamps input voltages and currents to 0.0, strictly enforcing cut-set laws.
 * **Tests & Verification:**
-  * Added `testMPPTOutputFoldbackUnderHeavyParallelLoad` in [`AdapterConvertersTest.java`](file:///home/ostapyrih/Projects/voltcraft/src/test/java/com/ostapyrih/voltcraft/simulation/grid/AdapterConvertersTest.java).
+  * Added `testMPPTOutputFoldbackUnderHeavyParallelLoad` in [`AdapterConvertersTest.java`](../src/test/java/com/ostapyrih/voltcraft/simulation/grid/AdapterConvertersTest.java).
   * Full test suite green (162/162 tests pass cleanly).
 
 ## [2026-09-27] refactor | EU converter rebranded to standard E energy bridge
