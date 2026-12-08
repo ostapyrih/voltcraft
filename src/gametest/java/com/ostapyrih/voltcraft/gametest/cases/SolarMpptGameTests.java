@@ -519,12 +519,8 @@ public class SolarMpptGameTests {
                 context.getAbsolutePos(GameTestCircuitBuilder.BATTERY_POS), false);
         });
 
-        for (int t = 12; t <= 30; t++) {
-            final int tick = t;
-            context.runAtTick(tick, () -> logSolve(context, "T-BATRM t" + tick));
-        }
-
         context.runAtTick(30, () -> {
+            logSolve(context, "T-BATRM t30");
             ChargeControllerBlockEntity mppt = GameTestCircuitBuilder.getMppt(context);
             var load = GameTestCircuitBuilder.getLoad(context);
             context.assertTrue(mppt != null && load != null, "MPPT and load must exist");
