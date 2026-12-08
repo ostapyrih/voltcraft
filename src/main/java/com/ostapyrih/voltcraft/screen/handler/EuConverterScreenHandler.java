@@ -14,7 +14,7 @@ import net.minecraft.util.math.BlockPos;
  * ScreenHandler synchronizing live telemetry between the energy bridge BlockEntity and client screen.
  * Property IDs preserved for client/server protocol compatibility.
  */
-public class EuConverterScreenHandler extends ScreenHandler {
+public class EuConverterScreenHandler extends ScreenHandler implements BlockBoundScreenHandler {
 
     public static final int PROP_INPUT_VOLTAGE_X10 = 0;
     public static final int PROP_INPUT_CURRENT_X100 = 1;
@@ -61,6 +61,7 @@ public class EuConverterScreenHandler extends ScreenHandler {
         return (((long) high & 0xFFFF) << 16) | ((long) low & 0xFFFF);
     }
 
+    @Override
     public BlockPos getPos() {
         return pos;
     }

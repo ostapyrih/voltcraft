@@ -1,4 +1,36 @@
-### Grid-rehaul: kernel-island simulation core (SHIPPED, replaces the old DC/MNA description)
+# VoltCraft Implementation Plan & Roadmap
+
+This page is the single source of truth for project status. Other pages (`core-idea.md`, category pages, `Readme.md`) link here instead of restating phase status. Dated history lives in [[log|Activity Log]].
+
+## Roadmap at a glance
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1–4 | Materials & ores, cables, storage, electrical core (no separate write-up; see `wiki/log.md` and git history) | ✅ Done |
+| Grid-rehaul | Kernel-island simulation core replacing `ElectricalGrid` (details below) | ✅ Done |
+| 5 | Power conversion & inversion | ✅ Done |
+| 6 | Photovoltaics, MPPT, realistic circuit dynamics, Energy Bridge | ✅ Done |
+| 6.5 | Core stabilisation: real overcurrent protection, CI GameTests, docs aligned with code | 🔨 Now |
+| 7 | Consumers (machinery): first loads a survival player can power | ⏭ Next |
+| 8 | Diagnostic instruments, modular tools, bench & PPE (formerly Phase 7) | Queued |
+| — | Deferred ideas: insulation fire (`Blocks.FIRE`), flow batteries, graphite blocks | Not committed |
+
+### Phase 6.5: Core Stabilisation (NOW)
+* **Switchgear protection (decided 2026-12-08):** only the circuit breaker and the fuse box carry a `KernelAttachedBlock` block entity and measure current.
+  * `CircuitBreakerBlock` / `FuseBoxBlock` create their block entities; a trip/blow in the BE flips the blockstate via the existing `trip()` / `blow()`.
+  * `BreakerElement` gains a thermal-magnetic trip curve (instant on short circuit, delayed on moderate overload). Ratings to be fixed in `wiki/conductors/switchgear.md`.
+  * `FuseElement` keeps its integrity model (30 A rated); a blown fuse is replaced with `fuse_alloy_ingot`.
+  * Knife switch, contactor relay, copper busbar and junction box stay passive grid nodes (node seeding, no BE). Their unused block entities, element classes and `BlockEntityType` registrations are removed.
+  * GameTests: a short circuit trips the breaker; sustained current above 30 A blows the fuse; nominal current trips neither.
+* **CI runs GameTests:** add a `runGameTest` job to `.github/workflows/build.yml`; first fix or explicitly mark known-red cases (e.g. `testBatteryRemovedFeedsLoadDirectly`).
+* **Docs aligned with code:** `AGENTS.md` laws, root `core-idea.md` (pointer to `wiki/core-idea.md`), `switchgear.md`, `KernelAttachedBlock` javadoc, relative wiki links.
+
+### Phase 7: Consumers / Machinery (NEXT)
+* First real loads so a survival grid has something to power besides the Energy Bridge: lamp (resistive), electric furnace (resistive heater), motor (later, inductive on AC).
+* Each consumer uses `ElectricalState` (brownout slows/halts, surge damages) and gets a `wiki/machinery/` page.
+* Scope and exact ratings to be agreed before implementation.
+
+### Grid-rehaul: kernel-island simulation core (DONE, replaces the old DC/MNA description)
 
 * ✅ Single solve point `simulation/grid/ElectricalKernel.java` — Newton solve over complex `Y·V = I`, returns `KernelSolveResult` (`voltage`, `converged`, `singular`, `residual`, `newtonIterations`, `linearEliminationSteps`, `fallbackActive`); one `tick()` = one solve + RK2 at `DT = 0.05 s`, gated on `converged && !singular`. Frozen constants in `api/electrical/GridConstants.java` (`NEWTON_MAX_ITER = 40`, `NEWTON_TOL = 1e-6`, `NEWTON_MAX_STEP = 50.0 V`, `NEWTON_RESIDUAL_FLOOR = 1e-10`, `LINEAR_RESIDUAL_TOL = 1e-9`, `AMBIENT_C = 20.0 °C`, `AC 50 Hz`).
 * ✅ `GridManager` (~950 lines) builds deterministic electrical islands (union-find over cable adjacency + same-block terminal ownership, `POS_ORDER` ordering), holds per-island kernels/voltages/omega, handles transitions via position-matched warm-start carryover (sourced islands only — sourceless islands keep the loads-open bias so removal/fuel-exhaustion goes dark). The old voltage-snapshot logic and island rebuild path were removed; persistence is cables-only (`PERSISTENCE_KEY = "voltcraft_power_grids"`).
@@ -46,7 +78,8 @@
     * Interactive client HUD (`EuConverterScreen`) displays real-time input telemetry, conversion efficiency, buffer state, and trip reset.
 
 
-### Phase 7: Diagnostic Instruments, Modular Tools, Bench & PPE (QUEUED)
+### Phase 8: Diagnostic Instruments, Modular Tools, Bench & PPE (QUEUED, formerly Phase 7)
+* Depends on Phase 6.5 protection and Phase 7 consumers, so there is something to measure and protect.
 * Multimeter, Oscilloscope tablet, Clamp meter, Thermal camera.
 * Insulated gloves, Wire strippers.
 * Battery charging bench and diagnostics suite.

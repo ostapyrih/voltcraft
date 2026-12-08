@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.conversion;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.data.ElectricalState;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
@@ -290,24 +291,8 @@ public abstract class AbstractPowerConverterBlockEntity extends BlockEntity impl
         return ConverterElement.resolveConverterTerminals(pos, readFacing());
     }
 
-    /**
-     * Reads {@code FACING} from the cached state with a {@link Direction#NORTH}
-     * fallback (null-world / test-double / wrong-block safe: only {@code pos} plus
-     * the cached state are read, never the world).
-     */
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(AbstractPowerConverterBlock.FACING)) {
-                Direction facing = cached.get(AbstractPowerConverterBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through to NORTH.
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, AbstractPowerConverterBlock.FACING);
     }
 
     @Override

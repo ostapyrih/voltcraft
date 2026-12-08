@@ -17,7 +17,7 @@ import net.minecraft.util.math.BlockPos;
  * Synchronizes real-time telemetry (voltage, current, power, equivalent resistance, energy)
  * and controls load mode, setpoint values, toggling, and presets.
  */
-public class CreativeLoadScreenHandler extends ScreenHandler {
+public class CreativeLoadScreenHandler extends ScreenHandler implements BlockBoundScreenHandler {
 
     public static final int PROP_MODE_ORDINAL = 0;
     public static final int PROP_TARGET_VALUE_LOW = 1;
@@ -80,6 +80,7 @@ public class CreativeLoadScreenHandler extends ScreenHandler {
         return (high << 16) | (low & 0xFFFF);
     }
 
+    @Override
     public BlockPos getPos() {
         return pos;
     }

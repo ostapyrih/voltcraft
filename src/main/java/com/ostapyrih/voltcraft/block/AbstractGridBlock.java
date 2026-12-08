@@ -106,7 +106,7 @@ public abstract class AbstractGridBlock extends Block implements IElectricalConn
         if (!state.isOf(world.getBlockState(pos).getBlock()) && shouldSeedNode(state)) {
             GridManager.get(world).onConductorRemoved(world, pos);
         }
-        // Item 1: unconditional detach; safe no-op when no BE was registered.
+        // Unconditional detach: a safe no-op when no block entity was registered.
         GridManager.get(world).removeAttachedBlock(pos);
         super.onStateReplaced(state, world, pos, moved);
     }
@@ -129,5 +129,20 @@ public abstract class AbstractGridBlock extends Block implements IElectricalConn
      */
     protected ConductorType getPlacementConductorType() {
         return ConductorType.INSULATED_COPPER;
+    }
+
+    /**
+     * Re-seeds ({@code connected}) or removes this block's grid node after a switching
+     * operation such as a breaker trip or a knife-switch flip. No-op on the client.
+     */
+    protected void updateGridNode(World world, BlockPos pos, boolean connected) {
+        if (world instanceof ServerWorld serverWorld) {
+            GridManager grid = GridManager.get(serverWorld);
+            if (connected) {
+                grid.onConductorPlaced(serverWorld, pos, getPlacementConductorType());
+            } else {
+                grid.onConductorRemoved(serverWorld, pos);
+            }
+        }
     }
 }

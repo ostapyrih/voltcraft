@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.creative;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.data.ElectricalState;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.electrical.GridConstants;
@@ -208,17 +209,7 @@ public class CreativeGeneratorBlockEntity extends BlockEntity implements KernelA
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(CreativeGeneratorBlock.FACING)) {
-                Direction facing = cached.get(CreativeGeneratorBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, CreativeGeneratorBlock.FACING);
     }
 
     @Override

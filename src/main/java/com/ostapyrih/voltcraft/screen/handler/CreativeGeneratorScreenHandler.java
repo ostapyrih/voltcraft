@@ -16,7 +16,7 @@ import net.minecraft.util.math.BlockPos;
  * Handles synchronizing live output telemetry and controlling EMF voltage, current limit,
  * waveform frequency, internal resistance, and generator state.
  */
-public class CreativeGeneratorScreenHandler extends ScreenHandler {
+public class CreativeGeneratorScreenHandler extends ScreenHandler implements BlockBoundScreenHandler {
 
     public static final int PROP_VOLTAGE_LOW = 0;
     public static final int PROP_VOLTAGE_HIGH = 1;
@@ -81,6 +81,7 @@ public class CreativeGeneratorScreenHandler extends ScreenHandler {
         return (high << 16) | (low & 0xFFFF);
     }
 
+    @Override
     public BlockPos getPos() {
         return pos;
     }
@@ -154,10 +155,6 @@ public class CreativeGeneratorScreenHandler extends ScreenHandler {
             }
         }
         return true;
-    }
-
-    public void setVoltageFromPacket(double voltage) {
-        // Will be applied via server network receiver
     }
 
     @Override

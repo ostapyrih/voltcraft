@@ -1,6 +1,6 @@
 # Agent Directives & Implementation Guidelines: VoltCraft
 
-You are an expert systems engineer, Minecraft Fabric mod developer, and knowledge base curator. Your role is to write clean, performant, and robust Java code implementing the specifications defined in `core-idea.md` and maintain the project knowledge base following the `llm-wiki.md` pattern.
+You are an expert systems engineer, Minecraft Fabric mod developer, and knowledge base curator. Your role is to write clean, performant, and robust Java code implementing the specifications defined in `wiki/core-idea.md` (roadmap and status: `wiki/implementation-plan.md`) and maintain the project knowledge base following the `raw/llm-wiki.md` pattern.
 
 ---
 
@@ -18,7 +18,7 @@ You are an expert systems engineer, Minecraft Fabric mod developer, and knowledg
 
 ## 2. LLM Wiki Knowledge Base Operations
 
-The project maintains an active, persistent LLM Wiki in `wiki/` following the principles in `llm-wiki.md`. The LLM maintains this layer; the user directs exploration and curates sources.
+The project maintains an active, persistent LLM Wiki in `wiki/` following the principles in `raw/llm-wiki.md`. The LLM maintains this layer; the user directs exploration and curates sources.
 
 ### 2.1 Knowledge Base Structure
 1. **Raw Ingest Layer (`raw/`):** Immutable curated sources (articles, datasheets, user specifications, clipped notes). Read-only.
@@ -28,7 +28,7 @@ The project maintains an active, persistent LLM Wiki in `wiki/` following the pr
    * `wiki/storage/`: Electrochemistry theory, portable cell items (18650, 21700, alkaline), and stationary BESS blocks ($LiFePO_4$, flow batteries).
    * `wiki/conversion/`: DC-AC inverters, switched-mode DC-DC converters (buck/boost/SEPIC), transformers, and rectifiers.
    * `wiki/generation/`: Photovoltaic physics, MPPT tracking, weather attenuation, solar panels, and mechanical fuel generators.
-   * `wiki/machinery/`: Industrial consumers (furnaces, 3-phase induction motors, electrolyzers, pumps, luminaires, chargers).
+   * `wiki/machinery/`: Industrial consumers (furnaces, motors, luminaires) — planned in Phase 7, directory not created yet.
    * `wiki/tools/`: Diagnostic meters (multimeters, oscilloscopes, thermal HUDs), PPE gloves, wire strippers, and replacement fuses.
    * `wiki/materials/`: Ore stratigraphy (worldgen Y-levels, vein sizes), smelting, and semiconductor manufacturing (boules, wafers, PV cells, MOSFETs).
 4. **Catalogs & Logs:**
@@ -56,21 +56,21 @@ The project maintains an active, persistent LLM Wiki in `wiki/` following the pr
 ## 3. Strict Architectural & Gameplay Constraints
 
 ### ⚠️ Performance Law #1: No Wire Ticking
-* **NEVER** implement ticking logic on individual `WireBlock` or wire `BlockEntity` instances.
-* All calculations (Ohm's Law, current draw, power dissipation, thermal heating) must run centrally inside `ElectricalGrid.tick(ServerWorld world)`.
-* Wire blocks are lightweight topological nodes stored as coordinates (`BlockPos`) in the grid.
+* **NEVER** implement ticking logic on individual cable (`CableBlock`) instances; cables have no `BlockEntity`.
+* All calculations (Ohm's Law, current draw, power dissipation, thermal heating) run centrally: `GridManager.tick(ServerWorld)` drives exactly one `ElectricalKernel.tick()` per electrical island per server tick.
+* Cables and passive switchgear (knife switch, contactor, busbar, junction box) are lightweight topological nodes stored as `BlockPos` in the cable index. Only blocks that need state or measurement (sources, storage, converters, circuit breaker, fuse box) attach a `KernelAttachedBlock` block entity.
 
 ### ⚠️ State & Thread Safety Law #2: Server-Authoritative Simulation
 * All electrical physics calculations, grid management, and fire/destruction events run strictly on the **logical server**.
 * The client only receives visual/auditory synchronization packets (e.g., whether a machine is active, smoke particles, wire glow/sparking).
 
 ### ⚠️ Data Persistence & Chunk Boundaries Law #3
-* Grid networks must survive server reboots using Minecraft 1.21's `PersistentState` system.
+* The cable index survives server reboots via Minecraft 1.21's `PersistentState` (`voltcraft_power_grids`). Voltages and kernel states are transient; device state lives in each block entity's NBT.
 * Unloaded chunks must not corrupt grid integrity. Mark nodes in unloaded chunks as inactive without tearing down the logical topology.
 
 ### ⚠️ Storage Separation Law #4: Item Cells vs Block BESS
 * **Item Form (`voltcraft:battery_*`):** Portable chemical cells (18650, 21700, AA alkaline, CR2032). State is stored in Minecraft 1.21 `DataComponentTypes`. Can suffer thermal runaway in player inventories if overheated.
-* **Block Form (`voltcraft:battery_block_*`):** Stationary industrial BESS ($LiFePO_4$, Lead-Acid, Flow Stacks). Connect directly as `IElectricStorage` grid nodes with modular series/parallel busbar auto-linking.
+* **Block Form (`voltcraft:battery_block_*`):** Stationary industrial BESS ($LiFePO_4$, Lead-Acid, Flow Stacks). Attach to the kernel as `KernelAttachedBlock` block entities (`BatteryElement`) with modular series/parallel busbar auto-linking.
 * **Bridge Blocks:** Modular battery racks and charging benches accept item cells to charge or form stationary grid banks.
 
 ### ⚠️ Tool Design Law #5: Modular, Replaceable Battery Bays
@@ -83,8 +83,8 @@ The project maintains an active, persistent LLM Wiki in `wiki/` following the pr
 
 ### ⚠️ Anomaly & Protection Law #6: Strict Failure Modes
 * **Brownout ($V < V_{\text{min}}$):** Machine slows down, halts, or flickers; digital controllers reset.
-* **Surge / Burnout ($V > 1.3 \times V_{\text{max}}$):** Instant destruction of sensitive circuits, electric arcs, fire.
-* **Joule Overcurrent ($I > I_{\text{max}}$):** Insulation melts ($>120^\circ\text{C}$), followed by ignition of adjacent blocks (`Blocks.FIRE`).
+* **Surge / Burnout ($V > 1.3 \times V_{\text{max}}$):** Sensitive circuits latch `SURGE` / trip.
+* **Joule Overcurrent ($I > I_{\text{max}}$):** Cable conductors heat ($I^2 R$) and melt, breaking the cable. Circuit breakers trip and fuses blow on overcurrent (planned, Phase 6.5). Igniting adjacent blocks (`Blocks.FIRE`) is deferred, not implemented.
 * **Grid-Tie Anti-Islanding:** Grid-tie inverters must cut power within 2 ticks of grid loss.
 
 ---

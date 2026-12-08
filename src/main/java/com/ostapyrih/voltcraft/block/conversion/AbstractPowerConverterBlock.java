@@ -60,7 +60,7 @@ public abstract class AbstractPowerConverterBlock extends AbstractGridBlock {
     /**
      * Converters never hold a grid node of their own: the input and output ports couple
      * two isolated networks through the endpoints discovered per-tick by
-     * {@code ElectricalGrid.refreshParticipants}. Seeding a node here would link
+     * {@code GridManager}. Seeding a node here would link
      * conductors from the input side to the output side straight through the converter
      * position and short the isolation the conversion model depends on.
      */

@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.conversion;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.data.ElectricalState;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.electrical.GridConstants;
@@ -163,18 +164,7 @@ public class EuConverterBlockEntity extends BlockEntity implements KernelAttache
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(EuConverterBlock.FACING)) {
-                Direction facing = cached.get(EuConverterBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-            // Fall through to NORTH.
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, EuConverterBlock.FACING);
     }
 
     @Override

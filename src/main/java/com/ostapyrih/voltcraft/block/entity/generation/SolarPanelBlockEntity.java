@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.generation;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.electrical.GridConstants;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
@@ -104,17 +105,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements KernelAttached
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(SolarPanelBlock.FACING)) {
-                Direction facing = cached.get(SolarPanelBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, SolarPanelBlock.FACING);
     }
 
     @Override

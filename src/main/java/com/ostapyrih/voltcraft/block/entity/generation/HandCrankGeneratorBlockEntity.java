@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.generation;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
 import com.ostapyrih.voltcraft.block.entity.VoltcraftBlockEntityTypes;
@@ -73,17 +74,7 @@ public class HandCrankGeneratorBlockEntity extends BlockEntity implements Kernel
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(HandCrankGeneratorBlock.FACING)) {
-                Direction facing = cached.get(HandCrankGeneratorBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, HandCrankGeneratorBlock.FACING);
     }
 
     @Override

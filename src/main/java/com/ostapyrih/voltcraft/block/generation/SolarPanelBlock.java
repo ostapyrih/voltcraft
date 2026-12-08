@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Photovoltaic solar panel block with slab-style 6-pixel height.
  * Participates in the electrical grid as a through-conductor endpoint source: its own node
- * hosts the Thevenin source (discovered per-tick by {@code ElectricalGrid}), and returning
+ * hosts the Thevenin source (discovered per-tick by {@code GridManager}), and returning
  * {@code true} from {@code isThroughConductor} lets a cable placed adjacent to the panel
  * merge grids in either placement order.
  */

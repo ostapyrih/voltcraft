@@ -1,5 +1,6 @@
 package com.ostapyrih.voltcraft.block.entity.storage;
 
+import com.ostapyrih.voltcraft.block.entity.BlockEntityFacing;
 import com.ostapyrih.voltcraft.api.electrical.ElectricalElement;
 import com.ostapyrih.voltcraft.api.grid.KernelAttachedBlock;
 import com.ostapyrih.voltcraft.block.entity.VoltcraftBlockEntityTypes;
@@ -181,17 +182,7 @@ public class BatteryRackBlockEntity extends BlockEntity implements KernelAttache
     }
 
     private Direction readFacing() {
-        try {
-            BlockState cached = getCachedState();
-            if (cached != null && cached.contains(BatteryRackBlock.FACING)) {
-                Direction facing = cached.get(BatteryRackBlock.FACING);
-                if (facing != null) {
-                    return facing;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return Direction.NORTH;
+        return BlockEntityFacing.readOrNorth(this, BatteryRackBlock.FACING);
     }
 
     @Override

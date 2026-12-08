@@ -63,7 +63,7 @@ public class EuConverterBlock extends AbstractGridBlock {
     /**
      * Like multi-port converters, the rotary bridge never holds a grid node of its own:
      * its input endpoint is discovered at the adjacent rear-port node per-tick by
-     * {@code ElectricalGrid.refreshParticipants}.
+     * {@code GridManager}.
      */
     @Override
     protected boolean shouldSeedNode(BlockState state) {
