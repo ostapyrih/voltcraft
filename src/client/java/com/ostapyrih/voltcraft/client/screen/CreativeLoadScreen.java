@@ -5,7 +5,6 @@ import com.ostapyrih.voltcraft.screen.handler.CreativeLoadScreenHandler;
 import com.ostapyrih.voltcraft.simulation.creative.CreativeLoadLogic.LoadMode;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.input.KeyInput;
@@ -15,7 +14,7 @@ import net.minecraft.text.Text;
 /**
  * Interactive industrial laboratory control dashboard for the Creative Electrical Load.
  */
-public class CreativeLoadScreen extends HandledScreen<CreativeLoadScreenHandler> {
+public class CreativeLoadScreen extends VoltcraftHandledScreen<CreativeLoadScreenHandler> {
 
     private TextFieldWidget targetField;
     private ButtonWidget loadToggleButton;
@@ -128,12 +127,6 @@ public class CreativeLoadScreen extends HandledScreen<CreativeLoadScreenHandler>
         }
     }
 
-    private void sendButtonClick(int buttonId) {
-        if (this.client != null && this.client.interactionManager != null) {
-            this.client.interactionManager.clickButton(this.handler.syncId, buttonId);
-        }
-    }
-
     private void applyDirectTarget() {
         if (this.targetField != null) {
             try {
@@ -167,13 +160,6 @@ public class CreativeLoadScreen extends HandledScreen<CreativeLoadScreenHandler>
             return this.targetField.keyPressed(input);
         }
         return super.keyPressed(input);
-    }
-
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        super.render(context, mouseX, mouseY, delta);
-        this.drawMouseoverTooltip(context, mouseX, mouseY);
     }
 
     @Override
@@ -225,12 +211,5 @@ public class CreativeLoadScreen extends HandledScreen<CreativeLoadScreenHandler>
         context.fill(left + 10, top + 103, left + this.backgroundWidth - 10, top + 104, 0xFF2C343E);
         context.drawText(this.textRenderer, "Tune:", left + 14, top + 130, 0xFF8B949E, false);
         context.drawText(this.textRenderer, "Presets:", left + 10, top + 150, 0xFF8B949E, false);
-    }
-
-    private void renderPanelBox(DrawContext context, int x, int y, int width, int height, String header, int headerColor) {
-        context.fill(x, y, x + width, y + height, 0xFF191D22);
-        context.drawStrokedRectangle(x, y, width, height, 0xFF282E37);
-        context.drawText(this.textRenderer, header, x + 6, y + 4, headerColor, false);
-        context.fill(x + 4, y + 14, x + width - 4, y + 15, 0xFF282E37);
     }
 }

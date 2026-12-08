@@ -7,7 +7,6 @@ import com.ostapyrih.voltcraft.network.SetConverterVoltagePayload;
 import com.ostapyrih.voltcraft.screen.handler.ConverterScreenHandler;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
@@ -17,7 +16,7 @@ import net.minecraft.text.Text;
  * Wide ergonomic HUD layout with live telemetry panels, discrete voltage presets for DC-DC converters,
  * nominal DC input selection for inverters, battery bank presets for MPPT charge controllers, and protection reset control.
  */
-public class ConverterScreen extends HandledScreen<ConverterScreenHandler> {
+public class ConverterScreen extends VoltcraftHandledScreen<ConverterScreenHandler> {
 
     private ButtonWidget preset5Btn;
     private ButtonWidget preset12Btn;
@@ -123,12 +122,6 @@ public class ConverterScreen extends HandledScreen<ConverterScreenHandler> {
         updatePresetButtonLabels();
     }
 
-    private void sendButtonClick(int buttonId) {
-        if (this.client != null && this.client.interactionManager != null) {
-            this.client.interactionManager.clickButton(this.handler.syncId, buttonId);
-        }
-    }
-
     private void updatePresetButtonLabels() {
         if (this.handler.getTypeKind() == 0) {
             int target = (int) Math.round(this.handler.getTargetVoltage());
@@ -157,13 +150,6 @@ public class ConverterScreen extends HandledScreen<ConverterScreenHandler> {
         } else {
             updatePresetButtonLabels();
         }
-    }
-
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        super.render(context, mouseX, mouseY, delta);
-        this.drawMouseoverTooltip(context, mouseX, mouseY);
     }
 
     @Override
@@ -249,13 +235,6 @@ public class ConverterScreen extends HandledScreen<ConverterScreenHandler> {
             context.fill(left + 10, top + 185, left + this.backgroundWidth - 10, top + 198, 0x44FF3333);
             context.drawCenteredTextWithShadow(this.textRenderer, "⚠ PROTECTION TRIP ACTIVE", left + this.backgroundWidth / 2, top + 187, 0xFFFF3333);
         }
-    }
-
-    private void renderPanelBox(DrawContext context, int x, int y, int width, int height, String header, int headerColor) {
-        context.fill(x, y, x + width, y + height, 0xFF191D22);
-        context.drawStrokedRectangle(x, y, width, height, 0xFF282E37);
-        context.drawText(this.textRenderer, header, x + 6, y + 4, headerColor, false);
-        context.fill(x + 4, y + 14, x + width - 4, y + 15, 0xFF282E37);
     }
 
     private void renderStatusBadge(DrawContext context, int x, int y) {

@@ -3,7 +3,6 @@ package com.ostapyrih.voltcraft.client.screen;
 import com.ostapyrih.voltcraft.api.data.ElectricalState;
 import com.ostapyrih.voltcraft.screen.handler.EuConverterScreenHandler;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
@@ -11,7 +10,7 @@ import net.minecraft.text.Text;
 /**
  * Industrial slate control HUD for the 230V AC to E Rotary Energy Bridge.
  */
-public class EuConverterScreen extends HandledScreen<EuConverterScreenHandler> {
+public class EuConverterScreen extends VoltcraftHandledScreen<EuConverterScreenHandler> {
 
     private ButtonWidget resetTripButton;
 
@@ -27,11 +26,7 @@ public class EuConverterScreen extends HandledScreen<EuConverterScreenHandler> {
         int left = (this.width - this.backgroundWidth) / 2;
         int top = (this.height - this.backgroundHeight) / 2;
 
-        this.resetTripButton = ButtonWidget.builder(Text.literal("Reset Trip"), b -> {
-            if (this.client != null && this.client.interactionManager != null) {
-                this.client.interactionManager.clickButton(this.handler.syncId, EuConverterScreenHandler.BUTTON_RESET_TRIP);
-            }
-        }).dimensions(left + 104, top + 130, 82, 18).build();
+        this.resetTripButton = ButtonWidget.builder(Text.literal("Reset Trip"), b -> sendButtonClick(EuConverterScreenHandler.BUTTON_RESET_TRIP)).dimensions(left + 104, top + 130, 82, 18).build();
         this.addDrawableChild(this.resetTripButton);
     }
 
@@ -41,13 +36,6 @@ public class EuConverterScreen extends HandledScreen<EuConverterScreenHandler> {
         if (this.resetTripButton != null) {
             this.resetTripButton.visible = this.handler.isTripped();
         }
-    }
-
-    @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        super.render(context, mouseX, mouseY, delta);
-        this.drawMouseoverTooltip(context, mouseX, mouseY);
     }
 
     @Override
@@ -142,12 +130,5 @@ public class EuConverterScreen extends HandledScreen<EuConverterScreenHandler> {
 
         String bufferLabel = String.format("E Buffer: %d / %d E", stored, cap);
         context.drawCenteredTextWithShadow(this.textRenderer, bufferLabel, barX + barWidth / 2, barY + 2, 0xFFFFFFFF);
-    }
-
-    private void renderPanelBox(DrawContext context, int x, int y, int width, int height, String header, int headerColor) {
-        context.fill(x, y, x + width, y + height, 0xFF191D22);
-        context.drawStrokedRectangle(x, y, width, height, 0xFF282E37);
-        context.drawText(this.textRenderer, header, x + 6, y + 4, headerColor, false);
-        context.fill(x + 4, y + 14, x + width - 4, y + 15, 0xFF282E37);
     }
 }
