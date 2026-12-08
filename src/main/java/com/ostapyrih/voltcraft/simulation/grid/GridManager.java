@@ -238,6 +238,7 @@ public class GridManager extends PersistentState {
         }
         ElectricalKernel.KernelSolveResult observed = island.kernel().tick();
         island.setFallbackActive(observed.fallbackActive());
+        island.setLastSolveResult(observed);
         if (observed.converged() && !observed.singular()) {
             syncKernelStatesToBlocks(island);
             // Melt detection only on a valid operating point: a diverged or singular
