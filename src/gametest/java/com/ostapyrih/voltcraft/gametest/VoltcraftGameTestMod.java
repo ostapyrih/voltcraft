@@ -17,6 +17,7 @@ public class VoltcraftGameTestMod implements ModInitializer {
     @Override
     public void onInitialize() {
         LOGGER.info("Initializing VoltCraft GameTest & Simulation Test Suite...");
+        com.ostapyrih.voltcraft.simulation.grid.ElectricalKernel.debugFailedSolvesToLog = 8;
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(
                 CommandManager.literal("voltcraft")

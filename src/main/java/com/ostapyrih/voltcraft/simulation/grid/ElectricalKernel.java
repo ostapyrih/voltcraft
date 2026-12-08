@@ -73,6 +73,8 @@ public final class ElectricalKernel {
     private double omega = GridConstants.AC_OMEGA_RAD_PER_S;
     private Complex[] pendingInitialVoltage;
     private Complex[] lastSolution;
+    /** TEMPORARY diagnostics (Phase 6.5 investigation): log the first failed solves. */
+    public static volatile int debugFailedSolvesToLog = 0;
     private int[] lastNodeComponents;
 
     /**
@@ -217,6 +219,7 @@ public final class ElectricalKernel {
         boolean fallbackActive = false;
         double residual = Double.POSITIVE_INFINITY;
         Complex[] v = warmStart(n);
+        StringBuilder dbg = debugFailedSolvesToLog > 0 ? new StringBuilder() : null;
         while (newtonIterations < GridConstants.NEWTON_MAX_ITER) {
             Complex[][] y = ComplexNodalSolver.zeroMatrix(n);
             Complex[] inj = ComplexNodalSolver.zeroVector(n);
@@ -259,6 +262,10 @@ public final class ElectricalKernel {
             buildSystem(yf, injf, v);
             fallbackActive = Stamps.isFallbackFlagSet();
             residual = ComplexNodalSolver.normalizedResidual(yf, injf, v);
+            if (dbg != null) {
+                dbg.append(String.format(" [%d rb=%.3g d=%.3g a=%.3g r=%.3g fb=%s]",
+                    newtonIterations, resBefore, maxDelta, alpha, residual, fallbackActive));
+            }
             if (maxDelta < GridConstants.NEWTON_TOL && !singular
                     && Double.isFinite(residual) && residual < GridConstants.LINEAR_RESIDUAL_TOL) {
                 converged = true;
@@ -267,6 +274,19 @@ public final class ElectricalKernel {
         }
         if (singular) {
             converged = false;
+        }
+        if (dbg != null && !converged && debugFailedSolvesToLog > 0) {
+            debugFailedSolvesToLog--;
+            StringBuilder el = new StringBuilder();
+            for (int idx = 0; idx < elements.size(); idx++) {
+                int[] t = elementTerminals.get(idx);
+                el.append(' ').append(elements.get(idx).getClass().getSimpleName()).append('{');
+                for (int j = 0; j < t.length; j++) {
+                    el.append(String.format("%s%.3f", j == 0 ? "" : ",", v[t[j]].re));
+                }
+                el.append('}');
+            }
+            System.out.println("KERNEL FAIL n=" + n + " sing=" + singular + " elems:" + el + " iters:" + dbg);
         }
         lastSolution = v.clone();
         return new KernelSolveResult(v, converged, singular, residual, newtonIterations, totalLinearSteps,
