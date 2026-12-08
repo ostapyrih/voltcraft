@@ -32,7 +32,6 @@ public final class IslandContext {
     private final double omega;
     private final int nodeCount;
     private boolean fallbackActive;
-    private ElectricalKernel.KernelSolveResult lastSolveResult;
 
     public IslandContext(
         ElectricalKernel kernel,
@@ -104,14 +103,5 @@ public final class IslandContext {
 
     public void setFallbackActive(boolean fallbackActive) {
         this.fallbackActive = fallbackActive;
-    }
-
-    /** Result of the most recent {@code kernel.tick()} on this island; null before the first tick. */
-    public ElectricalKernel.KernelSolveResult lastSolveResult() {
-        return lastSolveResult;
-    }
-
-    public void setLastSolveResult(ElectricalKernel.KernelSolveResult result) {
-        this.lastSolveResult = result;
     }
 }
